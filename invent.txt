@@ -13,7 +13,8 @@ s is an initially empty object. Store custom state and objects here.
 player supplies x, y, score and lives. It is a read-only snapshot for gameplay.
 stars and rocks are arrays of falling bodies. meteors aliases rocks.
 Each body has id, kind, x, y, vx, vy. Set x/y to reposition it, vx/vy to
-change velocity, or remove=true to delete it. Rapier applies gravity afterward.
+change velocity, or remove=true to delete it. You can also push new bodies
+without IDs or splice old ones out. Rapier applies gravity afterward.
 
 ACTIONS
 draw(shape, color, x, y, radius, angle=0)
