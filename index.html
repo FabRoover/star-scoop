@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080d47">
+<meta name="description" content="Pilot a tiny saucer. Scoop up ten stars, dodge meteors and challenge a friend to beat your time.">
+<title>Star Scoop</title>
+<link rel="icon" href="./star.svg">
+  <script type="module" crossorigin src="./assets/index-8qncyJwH.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/phaser-8zky2kHI.js">
+  <link rel="modulepreload" crossorigin href="./assets/rapier-DGvGbVQX.js">
+  <link rel="modulepreload" crossorigin href="./assets/three-R_L2Chz3.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DvaTY5Qe.css">
+</head>
+<body data-state="menu">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8q3.5 4 0 8M19 5q6 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16 10 5 5m0-5-5 5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="contract" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+<symbol id="triangle" viewBox="0 0 24 24"><path d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1Z" fill="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7.5 5v14m9-14v14"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4c5-4 9 4 16 0v11c-7 4-11-4-16 0" /></symbol>
+<symbol id="trophy" viewBox="0 0 30 30"><g fill="none" stroke="#ffb624" stroke-width="2.5"><path d="M8 7H3c0 5 3 9 8 9m11-9h5c0 5-3 9-8 9M15 19v6m-6 1h12"/></g><path stroke="none" fill="#ffda2c" d="M7 4H23q0 16-8 16T7 4"/><path stroke="none" fill="#fff8b1" d="M9 6h3l1 9q-3-1-4-9"/></symbol>
+</defs></svg>
+<main id="space">
+  <div id="field" aria-hidden="true"></div>
+  <div id="models" aria-hidden="true"></div>
+  <header>
+    <div id="record" class="badge"><svg><use href="#trophy"/></svg><div>BEST<span id="best">—</span></div></div>
+    <div id="stats" hidden>
+      <div class="badge score"><img src="./star.svg" alt="Stars"><span id="count">0</span><small>/ 10</small></div>
+      <div id="lives" class="badge" aria-label="3 lives"><span>♥</span><span>♥</span><span>♥</span></div>
+    </div>
+    <div id="clock" hidden>0.0s</div>
+    <div id="tools">
+      <button class="icon" id="audio" aria-label="Mute sound"><svg><use href="#speaker"/></svg></button>
+      <button class="icon" id="screen" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+      <button class="icon" id="hold" aria-label="Pause" hidden><svg><use href="#pause"/></svg></button>
+    </div>
+  </header>
+  <div id="rival" hidden></div>
+  <section id="menu">
+    <h1><img src="./title.svg" alt="Star Scoop"></h1>
+    <div id="choices">
+      <p id="goal">Catch <strong>10 stars</strong> and dodge the meteors!</p>
+      <button id="go" class="primary" disabled><svg><use href="#triangle"/></svg><span>Loading…</span></button>
+      <button id="race" class="mini" hidden><svg><use href="#flag"/></svg>Live race</button>
+    </div>
+    <div class="hint"><span class="key">←</span><span class="key">→</span><span>or drag to steer</span></div>
+    <button id="credits">Credits</button>
+  </section>
+  <div id="shade" hidden>
+    <section id="dialog" role="dialog" aria-labelledby="heading" aria-modal="true">
+      <div id="emblem"><img src="./star.svg" alt=""></div>
+      <h2 id="heading"></h2>
+      <p id="detail"></p>
+      <div id="sources" hidden>
+        <p>Original saucer made in Blender. Skies created with ChatGPT Image Generation.</p>
+        <p>Meteor adapted from a Meshy 7.1 model by <a href="https://huggingface.co/datasets/scenario-labs/3d-collection" target="_blank" rel="noopener">Scenario</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <p>Sound effects by <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
+        <a href="./credits.txt" target="_blank" rel="noopener">Full credits</a>
+      </div>
+      <button id="again" class="primary"></button>
+      <button id="share" class="mini" hidden>Copy challenge link</button>
+      <input readonly aria-label="Challenge link" id="url" hidden>
+      <button id="home" class="link">Main menu</button>
+    </section>
+  </div>
+  <div id="message" role="status" hidden></div>
+</main>
+</body>
+</html>
