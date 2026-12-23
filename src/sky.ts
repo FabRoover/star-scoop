@@ -33,7 +33,7 @@ export class Sky {
   screen(x:number){return this.scene.scale.width/2+(x-5)*this.width()/10}
   world(x:number){return (x-this.scene.scale.width/2)*10/this.width()+5}
 
-  burst(drop:Drop){
+  burst(drop:Drop,intercepted=false){
     const p=drop.body.translation(),gold=drop.kind==='star'
     for(let i=0;i<(smallMotion?4:19);i++){
       const angle = Math.random()*Math.PI*2, velocity=70+Math.random()*205
@@ -41,7 +41,7 @@ export class Sky {
         dx:velocity*Math.cos(angle),dy:velocity*Math.sin(angle)-70,life:.42+Math.random()*.31,
         c:i%3===0?0xfff9e4:gold?0xffd625:0xff5536,r:2+Math.random()*7})
     }
-    if(!gold&&!smallMotion)this.scene.cameras.main.shake(140,.005)
+    if(!gold&&!intercepted&&!smallMotion)this.scene.cameras.main.shake(140,.005)
   }
 
   private sparkle(x:number,y:number,r:number,color:number,a:number){
@@ -50,6 +50,23 @@ export class Sky {
     this.g.fillTriangle(x-r*.8,y,x,y+r*.22,x+r*.8,y)
     this.g.fillTriangle(x,y-r,x-r*.22,y,x,y+r)
     this.g.fillTriangle(x,y-r,x+r*.22,y,x,y+r)
+  }
+
+  private rocket(x:number,y:number,angle:number,size:number,t:number){
+    const g=this.g,scale=size/36,flame=33+3*Math.sin(t*27)
+    g.save().translateCanvas(x,y).rotateCanvas(angle).scaleCanvas(scale,scale)
+    g.fillStyle(0xff7138,.32).fillTriangle(-8,10,8,10,0,flame+12)
+    g.fillStyle(0xff851e).fillTriangle(-6,10,6,10,0,flame)
+    g.fillStyle(0xfff691).fillTriangle(-4,10,4,10,0,flame*.78)
+    g.fillStyle(0x7265ba).fillRoundedRect(-5,8,10,6,1.5)
+    for(const s of [-1,1])g.fillStyle(0xff4272).fillTriangle(s*5,0,s*12,14,s*4,11)
+    g.fillStyle(0x9cd6ff).fillRoundedRect(-7,-10,14,21,5)
+    g.fillStyle(0xfffefa).fillRoundedRect(-7,-10,11,21,5)
+    g.fillStyle(0xff4272).fillTriangle(0,-20,-7,-7,7,-7)
+    g.fillStyle(0x342064).fillCircle(0,-1,4.8)
+    g.fillStyle(0x22eaff).fillCircle(0,-1,3.3)
+    g.fillStyle(0xffffff).fillCircle(-1,-2,1.4)
+    g.restore()
   }
 
   draw(f:Flight|undefined,dt:number){
@@ -144,6 +161,16 @@ export class Sky {
       })
       field.dataset.objects=JSON.stringify(drops)
     }
+    const shots=f?.program && f.rockets.map(r=>{
+      const x=this.screen(r.x),y=r.y*h/10,size=clamp(this.width()*.036,29,52)
+      // Project heading through the same aspect ratio as the playfield.
+      const heading=Math.atan2(Math.sin(r.angle)*this.width(),Math.cos(r.angle)*h)
+      glow(x,y,size*1.55,'cyan')
+      this.rocket(x,y,heading,size,t)
+      return {x,y}
+    })
+    if(shots && document.body.dataset.state==='playing')field.dataset.rockets=JSON.stringify(shots)
+    else if(field.dataset.rockets)delete field.dataset.rockets
     for(let i=lights;i<this.lamps.length;i++)this.lamps[i].setVisible(false)
     for(const b of this.bits){
       b.x+=b.dx*dt

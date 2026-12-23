@@ -319,6 +319,9 @@ class Scoop extends Phaser.Scene {
           if(motion)byId(drop.kind==='star'?'stats':'lives').animate([{transform:'scale(1.11)'},{transform:'scale(1)'}],{duration:190})
           this.hud()
           this.room?.send('progress',{stars:f.stars,lives:f.lives})
+        },rock=>{
+          this.sky.burst(rock,true)
+          if(!this.muted&&this.cache.audio.exists('hit'))this.sound.play('hit',{volume:.23,rate:1.6})
         })
         if(f.stars>=f.goal||f.lives<=0){
           if(this.room)this.state('finishing')

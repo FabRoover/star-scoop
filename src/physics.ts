@@ -3,6 +3,7 @@ import type { Effect, EventName, Program } from './rules'
 
 export type Kind = 'star' | 'rock'
 export interface Drop { kind: Kind; body: R.RigidBody; collider: R.Collider; id: number }
+interface Rocket { x:number; y:number; angle:number; target?:number; expires:number }
 export const STEP = 1 / 60
 export const GOAL = 10
 export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
@@ -13,6 +14,8 @@ export class Flight {
   pilot = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(5, 8.4))
   hull = this.world.createCollider(R.ColliderDesc.cuboid(0.52,0.24).setSensor(true), this.pilot)
   drops: Drop[] = []
+  rockets: Rocket[] = []
+  private nextShot = 0
   time = 0
   invincible = 0
   stars = 0
@@ -39,6 +42,9 @@ export class Flight {
     this.program=program
     this.motion=motion.map(v=>Number.isFinite(v) ? clamp(v,-2,2) : 0)
     this.until={}
+    this.rockets=[]
+    this.nextShot=this.time
+    this.fire('start')
     this.applyMotion()
   }
 
@@ -56,6 +62,35 @@ export class Flight {
       if(effect==='slow')delete this.until.surge
       if(effect==='surge')delete this.until.slow
       this.until[effect]=this.time+seconds
+    }
+  }
+
+  private updateRockets(intercept?:(rock:Drop)=>void){
+    if(this.active('rockets') && this.time>=this.nextShot){
+      const ship=this.pilot.translation()
+      this.rockets.push({x:ship.x,y:ship.y-.4,angle:0,expires:this.time+1.25})
+      this.nextShot=this.time+.5
+    }
+    // Each projectile tracks a different incoming meteor. Fire straight up in clear skies.
+    for(let i=this.rockets.length-1;i>=0;i--){
+      const shot=this.rockets[i]
+      const rock=this.drops.find(d=>d.id===shot.target) ?? this.drops.find(d=>
+        d.kind==='rock' && d.body.translation().y<shot.y && !this.rockets.some(r=>r.target===d.id))
+      if(rock){
+        shot.target=rock.id
+        const p=rock.body.translation(),dx=p.x-shot.x,dy=p.y-shot.y
+        if(Math.hypot(dx,dy)<.44){
+          intercept?.(rock)
+          this.world.removeRigidBody(rock.body)
+          this.drops.splice(this.drops.indexOf(rock),1)
+          this.rockets.splice(i,1)
+          continue
+        }
+        shot.angle=Math.atan2(dx,-dy)
+      }else shot.angle=0
+      shot.x+=Math.sin(shot.angle)*11*STEP
+      shot.y-=Math.cos(shot.angle)*11*STEP
+      if(shot.y<-.5||shot.y>9||this.time>=shot.expires)this.rockets.splice(i,1)
     }
   }
 
@@ -94,7 +129,7 @@ export class Flight {
     this.drops.push({kind,body,collider,id:this.id++})
   }
 
-  step(target: number, contact:(drop:Drop, caught:boolean)=>void){
+  step(target: number, contact:(drop:Drop, caught:boolean)=>void, intercept?:(rock:Drop)=>void){
     this.time+=STEP
     this.invincible-=STEP
     const x = this.pilot.translation().x
@@ -125,6 +160,7 @@ export class Flight {
 
     if(this.program)this.applyMotion()
     this.world.step()
+    if(this.rockets.length||this.active('rockets'))this.updateRockets(intercept)
     for(let i=this.drops.length-1;i>=0;i--){
       const drop = this.drops[i]
       const overlap=this.world.intersectionPair(this.hull,drop.collider)

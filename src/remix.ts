@@ -1,4 +1,4 @@
-import { direct, describe, snapshot, validate, type Patch, type Writer } from './director'
+import { direct, describe, snapshot, validate, RequestError, type Patch, type Writer } from './director'
 import type { Flight } from './physics'
 import { compile } from './rules'
 
@@ -41,9 +41,10 @@ export class Remix {
     el('manual').onclick=()=>void this.launch(false)
     el('backLab').onclick=()=>this.cancel()
     lab.oncancel=e=>{e.preventDefault();this.cancel()}
+    request.oninput=()=>{if(!apply.disabled)say()}
     request.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply.click()}}
     document.querySelectorAll<HTMLButtonElement>('.examples button').forEach(b=>{
-      b.onclick=()=>{request.value=b.innerText;request.focus()}
+      b.onclick=()=>{request.value=b.innerText;request.focus();if(!apply.disabled)say()}
     })
     apply.onclick=()=>this.editing?void this.edit():void this.launch(true)
   }
@@ -170,7 +171,7 @@ export class Remix {
       this.resume()
     }catch(error){
       if(version!==this.generation)return
-      say(this.code&&error instanceof Error?error.message:'Couldn’t remix. Your current rules still work.')
+      say(error instanceof RequestError || (this.code&&error instanceof Error)?error.message:'Couldn’t remix. Your current rules still work.')
       apply.disabled=false
     }
   }
@@ -182,6 +183,10 @@ export class Remix {
     this.patch!.program.lines.forEach((line,i)=>{
       const row=el('ruleList').children[i]
       const active=f.active(line.effect)
+      if(line.event==='start'){
+        const description=describe(line,f.remaining(line.effect))
+        if(row.textContent!==description)row.textContent=description
+      }
       if(row.classList.contains('active')!==active)row.classList.toggle('active',active)
     })
   }

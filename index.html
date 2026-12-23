@@ -91,13 +91,13 @@
     <div id="askPanel">
       <label for="request">What should change?</label>
       <input id="request" type="text" maxlength="112" placeholder="Give me a shield every 2 stars" autocomplete="off">
-      <div class="examples"><button>More stars</button><button>Star magnet</button><button>Harder</button></div>
-      <p class="muted">Try shields, magnets, twin stars, drifting meteors or a change of speed. Leave blank to surprise me.</p>
+      <div class="examples"><button>Send rockets</button><button>More stars</button><button>Harder</button></div>
+      <p class="muted">Rockets destroy incoming meteors. You can also ask for shields, magnets, twin stars, drifting meteors or a change of speed. Leave blank for a surprise.</p>
     </div>
     <div id="codePanel" hidden>
       <label for="script">Event rules</label>
       <textarea id="script" rows="3" maxlength="256" spellcheck="false" autocapitalize="off"></textarea>
-      <p class="muted">Use 1–3 lines. Events are wave, catch, hit or miss. Pick shield, magnet, double, slow, drift or surge. Trigger every 1–5 events for 1–8 seconds.</p>
+      <p class="muted">Try “on start -&gt; rockets 8” to fire right away. Or trigger every 1–5 waves, catches, hits or misses. Use 1–3 rules with rockets, shield, magnet, double, slow, drift or surge for 1–8 seconds.</p>
       <label for="expression">Star motion · JavaScript</label>
       <input id="expression" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="96">
       <p class="muted">Horizontal speed over time <i>t</i>. Try 0 for straight down or Math.sin(t*3) for a gentle weave.</p>

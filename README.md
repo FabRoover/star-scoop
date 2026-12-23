@@ -14,7 +14,9 @@ Steer with the arrow keys, A and D, or a finger or mouse drag. Catch ten gold st
 
 Choose **AI Remix → Start AI** in a current browser. The first launch loads about 102 MB including [SmolLM2-135M-Instruct](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) from Hugging Face. [Wllama](https://github.com/ngxson/wllama) caches the model in browser storage when available and runs it locally in a worker. Your requests and game statistics stay on the device. Model loading and generation speed depend on the browser and device. Choose **Play with the code editor only** to skip the model and keep manual rules for the whole run.
 
-During play, press **R** or tap **Remix** to pause and edit. In **Ask AI**, try “Give me a shield every 2 stars for 4 seconds”. Short requests work best. The director constrains the model's choices to six game effects, with stronger help after mistakes and more challenging movement for a strong run. Active rules glow yellow. The next automatic update can replace your edits.
+During play, press **R** or tap **Remix** to pause and edit. In **Ask AI**, try “send rockets”. Your saucer immediately fires homing rockets at incoming meteors for 6–8 seconds. Try “send rockets for 4 seconds” for a shorter burst or “give me a shield every 2 stars for 4 seconds” for a repeating effect. Active rules glow yellow. The next automatic update can replace your edits.
+
+The director uses recent performance and recognises keywords for seven effects and difficulty changes. The local model writes rules within those choices. It cannot invent new game objects. If no keyword matches, the editor keeps your current rules and suggests supported requests.
 
 In **Live code**, try these two event rules and set star motion to `Math.sin(t*3)*1.2`. Press **Run code** to resume the same round.
 
@@ -23,7 +25,7 @@ on catch every 2 -> shield 4
 on wave every 3 -> double 2
 ```
 
-The [rule interpreter](src/rules.ts) accepts one to three handlers for wave, catch, hit or miss. Choose shield, magnet, double, slow, drift or surge every 1–5 events for 1–8 seconds. The [motion sandbox](src/motion.ts) runs only arithmetic over time `t` with selected Math functions in an isolated [QuickJS](https://github.com/justjake/quickjs-emscripten) WebAssembly context with memory and time limits. Only 180 finite horizontal speeds, clamped to ±1.65, reach the physics loop. An invalid edit keeps the existing rules.
+The [rule interpreter](src/rules.ts) accepts one to three handlers. Use `on start -> rockets 8` to fire as soon as the rule is installed, or trigger every 1–5 waves, catches, hits or misses. Choose rockets, shield, magnet, double, slow, drift or surge for 1–8 seconds. The [motion sandbox](src/motion.ts) runs only arithmetic over time `t` with selected Math functions in an isolated [QuickJS](https://github.com/justjake/quickjs-emscripten) WebAssembly context with memory and time limits. Only 180 finite horizontal speeds, clamped to ±1.65, reach the physics loop. An invalid edit keeps the existing rules.
 
 ## Run locally
 

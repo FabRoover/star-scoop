@@ -108,6 +108,42 @@ test('installing new code stops drift and slow without resetting the flight', t 
   assert.ok(f.active('double'))
 })
 
+test('rockets launch immediately and intercept the meteor without costing a life or scoring a star', t => {
+  const f = flight(t, 'on start -> rockets 4\non hit every 1 -> shield 3')
+  const plain = flight(t)
+  const hits = []
+  advance(f, 1, 6)
+  assert.equal(f.rockets.length, 1)
+  assert.ok(f.rockets[0].y < 8)
+  for (let i = 1; i < 220; i++) {
+    f.step(6, () => {}, rock => hits.push(rock.kind))
+    assert.ok(f.rockets.length <= 3)
+  }
+  advance(plain, 220, 6)
+  assert.ok(hits.length >= 2 && hits.every(kind => kind === 'rock'))
+  assert.equal(plain.lives, 2)
+  assert.equal(f.lives, 3)
+  assert.equal(f.active('shield'), false)
+  assert.equal(f.stars, plain.stars)
+  assert.equal(f.misses, plain.misses)
+  assert.equal(plain.rockets.length, 0)
+  advance(f, 120)
+  assert.equal(f.active('rockets'), false)
+  assert.equal(f.rockets.length, 0)
+})
+
+test('a timed rocket trigger waits for its event and replacement clears live shots', t => {
+  const f = flight(t, 'on wave every 2 -> rockets 2')
+  advance(f, 60)
+  assert.equal(f.rockets.length, 0)
+  advance(f, 15)
+  assert.equal(f.rockets.length, 1)
+  f.install(compile('on start -> magnet 2'))
+  assert.equal(f.rockets.length, 0)
+  assert.equal(f.active('rockets'), false)
+  assert.equal(f.active('magnet'), true)
+})
+
 test('dense twin waves stay bounded, finite and inside the field', t => {
   const f = flight(t, 'on wave every 1 -> double 8\non wave every 1 -> drift 8\non wave every 1 -> shield 8')
   for (let i = 0; i < 3600 && f.stars < f.goal; i++) {

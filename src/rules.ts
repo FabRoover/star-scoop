@@ -1,5 +1,5 @@
-export type EventName = 'wave' | 'catch' | 'hit' | 'miss'
-export type Effect = 'shield' | 'magnet' | 'slow' | 'drift' | 'surge' | 'double'
+export type EventName = 'start' | 'wave' | 'catch' | 'hit' | 'miss'
+export type Effect = 'shield' | 'magnet' | 'slow' | 'drift' | 'surge' | 'double' | 'rockets'
 type Line = Readonly<{ event: EventName; every: number; effect: Effect; seconds: number }>
 
 export interface Program {
@@ -9,7 +9,7 @@ export interface Program {
 }
 
 // The entire language is a list of event handlers. No expressions or host calls.
-const instruction = /^on (wave|catch|hit|miss) every ([1-5]) -> (shield|magnet|slow|drift|surge|double) ([1-8])$/
+const instruction = /^on (?:start|(wave|catch|hit|miss) every ([1-5])) -> (shield|magnet|slow|drift|surge|double|rockets) ([1-8])$/
 
 export function compile(source: string): Program {
   if (typeof source !== 'string' || source.length > 256) throw Error('Use at most 256 characters.')
@@ -19,7 +19,7 @@ export function compile(source: string): Program {
   const lines = Object.freeze(code.map((text, i): Line => {
     const match = instruction.exec(text)
     if (!match) throw Error(`Check line ${i + 1}. Try “on catch every 2 -> shield 3”.`)
-    const [, event, every, effect, seconds] = match
+    const [, event='start', every='1', effect, seconds] = match
     return Object.freeze({ event: event as EventName, every: +every, effect: effect as Effect, seconds: +seconds })
   }))
 

@@ -22,7 +22,7 @@ test('executes independent counters in source order, repeating after each trigge
 
 test('handles every allowed event and effect at both timing limits', () => {
   for (const event of ['hit', 'wave', 'catch', 'miss']) {
-    for (const effect of ['shield', 'magnet', 'slow', 'drift', 'surge', 'double']) {
+    for (const effect of ['shield', 'magnet', 'slow', 'drift', 'surge', 'double', 'rockets']) {
       const program = compile(`on ${event} every 5 -> ${effect} 1`)
       for (let i = 0; i < 4; i++) assert.deepEqual(program.fire(event), [])
       assert.deepEqual(program.fire(event), [{ effect, seconds: 1 }])
@@ -36,6 +36,7 @@ test('rejects malformed, excessive and non-game instructions without changing th
   for (const source of [
     null, {}, '', ' ', ' '.repeat(257) + catchRule, Array(4).fill(catchRule).join('\n'),
     'on win every 1 -> shield 1', 'on wave every 0 -> slow 3', 'on wave every 6 -> slow 3',
+    'on start every 2 -> rockets 3', 'on start -> rockets 9', 'on wave -> rockets 2',
     'on miss every 2 -> score 3', 'on hit every 2 -> slow 9', 'on hit every 2 -> slow 0',
     'on hit every 1.5 -> slow 2', catchRule + '; alert(1)', catchRule + '\nwhile (true) {}',
     'on catch every 2 -> constructor 2', 'on wave every 1 -> shield 3 -> magnet 2'
