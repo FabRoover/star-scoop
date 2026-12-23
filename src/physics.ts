@@ -1,4 +1,5 @@
 import R from '@dimforge/rapier2d-compat'
+import type { Effect, EventName, Program } from './rules'
 
 export type Kind = 'star' | 'rock'
 export interface Drop { kind: Kind; body: R.RigidBody; collider: R.Collider; id: number }
@@ -15,13 +16,70 @@ export class Flight {
   time = 0
   invincible = 0
   stars = 0
+  misses = 0
   lives = 3
   tilt = 0
   next = 0
   wave = 0
   id = 0
-  constructor(private seed: number){
+  private seed: number
+  readonly goal: number
+  program?: Program
+  private until: Partial<Record<Effect,number>> = {}
+  private rate = 1
+  private motion: readonly number[] = []
+
+  constructor(seed: number, goal = GOAL){
+    this.seed=seed
+    this.goal=goal
     this.world.timestep = STEP
+  }
+
+  install(program: Program, motion: readonly number[] = []){
+    this.program=program
+    this.motion=motion.map(v=>Number.isFinite(v) ? clamp(v,-2,2) : 0)
+    this.until={}
+    this.applyMotion()
+  }
+
+  remaining(effect: Effect){
+    const left=(this.until[effect]??0)-this.time
+    return left>1e-8 ? left : 0
+  }
+
+  active(effect: Effect){return this.remaining(effect)>0}
+
+  private fire(event: EventName){
+    if(!this.program)return
+    for(const {effect,seconds} of this.program.fire(event)){
+      // Retriggers refresh the timer. Opposing speed effects replace each other.
+      if(effect==='slow')delete this.until.surge
+      if(effect==='surge')delete this.until.slow
+      this.until[effect]=this.time+seconds
+    }
+  }
+
+  private applyMotion(){
+    const rate = this.active('slow') ? .58 : this.active('surge') ? 1.35 : 1
+    const drift=this.active('drift'),magnet=this.active('magnet')
+    const ship=this.pilot.translation().x
+    for(const {body,kind,id} of this.drops){
+      const p=body.translation(),v=body.linvel()
+      let vx=0
+      if(kind==='star'){
+        if(magnet && p.y>=2.5)vx=clamp((ship-p.x)*3,-3.8,3.8)
+        else if(this.motion.length){
+          const period=2*Math.PI
+          const phase=((this.time+id)%period)/period
+          vx=this.motion[Math.floor(phase*this.motion.length)]
+        }
+      }else if(drift)vx=2.4*Math.sin(this.time*3.5+id)
+      vx=clamp(vx,(.55-p.x)/STEP,(9.45-p.x)/STEP)
+      // Scale the existing fall only on rate transitions so gravity is reversible.
+      if(rate!==this.rate)body.setGravityScale(rate,true)
+      if(vx!==v.x || rate!==this.rate)body.setLinvel({x:vx,y:v.y*rate/this.rate},true)
+    }
+    this.rate=rate
   }
 
   private random(){
@@ -30,7 +88,8 @@ export class Flight {
   }
 
   private spawn(kind: Kind, x: number, speed: number){
-    const body = this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,-0.42).setLinvel(0,speed))
+    const body = this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,-0.42)
+      .setLinvel(0,speed*this.rate).setGravityScale(this.rate))
     const collider = this.world.createCollider(R.ColliderDesc.ball(kind === 'star' ? .32 : .18).setSensor(true),body)
     this.drops.push({kind,body,collider,id:this.id++})
   }
@@ -44,36 +103,45 @@ export class Flight {
     this.tilt+=(-dx*1.2-this.tilt)*.14
 
     if(this.time>=this.next){
+      this.fire('wave')
       const speed = 2.35+Math.min(2.15,this.time*.077)
       const sx = this.wave===0 ? 5 : .78+this.random()*8.44
       this.spawn('star',sx,speed)
+      const twin = this.active('double') ? sx+(sx<=5 ? 2 : -2) : undefined
+      if(twin!==undefined)this.spawn('star',twin,speed)
       if(this.wave>=1){
-        const options = Array.from({length:9},(_,i)=>i+1).filter(x=>Math.abs(x-sx)>1.68)
+        const options = Array.from({length:9},(_,i)=>i+1).filter(x=>
+          Math.abs(x-sx)>1.68 && (twin===undefined || Math.abs(x-twin)>1.68))
         const m = options[Math.floor(this.random()*options.length)]
         this.spawn('rock',m,speed+.08)
         if(this.wave>=6 && this.wave%2===0){
           const rest=options.filter(x=>Math.abs(x-m)>1.75)
-          this.spawn('rock',rest[Math.floor(this.random()*rest.length)],speed+.12)
+          if(rest.length)this.spawn('rock',rest[Math.floor(this.random()*rest.length)],speed+.12)
         }
       }
       this.wave++
       this.next+=Math.max(.74,1.17-this.time*.018)
     }
 
+    if(this.program)this.applyMotion()
     this.world.step()
     for(let i=this.drops.length-1;i>=0;i--){
       const drop = this.drops[i]
       const overlap=this.world.intersectionPair(this.hull,drop.collider)
       if(!overlap && drop.body.translation().y<11)continue
-      const caught = overlap && (drop.kind==='star' || this.invincible<=0)
-      if(caught){
-        if(drop.kind==='star')this.stars++
-        else {this.lives--; this.invincible=1.35}
+      const caught = overlap && (drop.kind==='star' || (this.invincible<=0 && !this.active('shield')))
+      if(drop.kind==='star'){
+        if(caught){this.stars++; this.fire('catch')}
+        else {this.misses++; this.fire('miss')}
+      }else if(caught){
+        this.lives--
+        this.invincible=1.35
+        this.fire('hit')
       }
       contact(drop,caught)
       this.world.removeRigidBody(drop.body)
       this.drops.splice(i,1)
-      if(this.stars===GOAL || !this.lives)break
+      if(this.stars===this.goal || !this.lives)break
     }
   }
 

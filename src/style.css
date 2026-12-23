@@ -36,6 +36,48 @@ h1 img{display:block;width:100%}
 .primary svg{width:.86em;height:.86em;margin-left:-.22em}
 .mini{display:flex;align-items:center;gap:.5em;padding:.45em 1.2em;background:linear-gradient(#423898,#2c246e);border:2px solid #aca7ff;border-radius:50px;font-size:clamp(15px,2.3vmin,25px);font-weight:900;box-shadow:0 4px 0 #0e0c48;line-height:1.15;margin-top:.32em}
 .mini svg{height:1.05em;width:1.05em;color:#8df9ff}
+.modes,.examples,#tabs{display:flex;gap:10px;justify-content:center}
+#remix,#tune{background:linear-gradient(#237881,#12476c);border-color:#72f5e3}
+#remix svg,#tune svg{color:#bcfff4}
+#mixHud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(max(env(safe-area-inset-top),var(--edge)) + var(--button) + 12px) 6px max(1.5vh, env(safe-area-inset-bottom))}
+#rulesNow{font-size:clamp(14px,1.92vmin,20px);text-align:center;line-height:1.4;border-radius:16px;background:#0d1344b8;padding:6px 15px;text-shadow:0 1px 4px #16154f}
+.tag{display:flex;align-items:center;justify-content:center;gap:5px;font-size:.87em;letter-spacing:.04em;text-transform:uppercase;font-weight:900;color:#84ffe7}
+.tag svg{height:1.12em;width:1.12em}
+#ruleList .active{color:#ffe768}
+#tune{font-size:clamp(15px,2.3vmin,21px)}
+#lab{width:min(92vw,480px);max-height:94dvh;color:white;border:2px solid #97acff;border-radius:28px;box-shadow:inset 0 4px #848df454,0 8px 0 #0b0f3c;padding:clamp(18px,3vmin,30px);background:linear-gradient(#29397e,#171545);text-align:center;overscroll-behavior:contain;font-size:clamp(16px,2.3vmin,19px)}
+#lab::backdrop{background:#060533ac;backdrop-filter:blur(5px)}
+#lab h2{display:flex;justify-content:center;align-items:center;gap:.25em;font:400 clamp(30px,5vmin,44px)/1 'Lilita One';text-transform:uppercase;text-shadow:0 4px #151041;margin:0 0 16px}
+#lab h2 svg{color:#8bffed;width:1em;height:1em}
+#lab p{margin:12px 0}
+#brief strong{color:#ffe768}
+#lab .muted{color:#d0ddff;font-size:14px;line-height:1.45}
+#lab .primary{margin:20px auto 16px;font-size:clamp(23px,3.4vmin,30px)}
+#lab .primary:disabled{opacity:.6}
+#lab .link{display:block;margin:0 auto;font-size:16px}
+#labStatus{color:#ffe386;font-size:16px}
+#lab progress{width:88%;accent-color:#57e2cb}
+#studio{text-align:left}
+#tabs{background:#111341;padding:4px;border-radius:22px;gap:0;margin-bottom:16px}
+#tabs button{flex:1;border-radius:20px;padding:7px;color:#dce4ff;font-size:16px}
+#tabs [aria-pressed=true]{background:#4362b7;color:#fff}
+#lab label{display:block;margin-bottom:6px}
+#lab input,#lab textarea{font:800 16px/1.45 'Nunito',sans-serif;width:100%;padding:10px;border-radius:12px;background:#10163f;color:#fff;border:1px solid #8999dc;user-select:text;-webkit-user-select:text}
+#lab input::placeholder{color:#bac8f4}
+#lab :is(input,textarea):focus{outline:2px solid #84ffe7}
+#lab #codePanel :is(input,textarea){font:500 clamp(13px,3.55vw,16px)/1.55 Consolas,monospace;color:#96ffe3;resize:vertical}
+.examples{margin:10px 0;gap:6px;justify-content:flex-start;flex-wrap:wrap}
+.examples button{border-radius:22px;border:1px solid #8191dc;background:#344689;padding:6px 10px;font-size:14px}
+@media(max-height:570px) and (orientation:landscape){
+ #mixHud{padding-top:54px;padding-bottom:7px}
+ #rulesNow{font-size:13px;padding:2px 10px;line-height:1.15}
+ #tune{padding:5px 13px;font-size:14px}
+ #lab{padding:14px}
+ #lab h2{font-size:25px;margin:0 0 8px}
+ #lab p{margin:6px 0}
+ #lab .primary{margin:10px auto}
+}
+@media(max-width:380px){.modes .mini{padding:.48em .85em}.examples button{padding:5px 8px}}
 .hint{position:absolute;bottom:max(3.2%,env(safe-area-inset-bottom));width:100%;display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(15px,2.1vmin,23px)}
 .key{background:linear-gradient(#505fa6,#273367);border:1.5px solid #c1d3fd;border-radius:7px;box-shadow:0 3px 0 #131341;width:1.8em;line-height:1.3;text-align:center;font-weight:900}
 .key+span:last-child{margin-left:4px}

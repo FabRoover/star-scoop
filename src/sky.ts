@@ -107,14 +107,39 @@ export class Sky {
       }
     }else{
       const d=clamp(this.width()*.13,Math.min(h*.2,76),h*.225)
+      const x=this.screen(f.pilot.translation().x),y=h*.84
+      if(f.active('shield')){
+        const r=d*(.59+.012*Math.sin(3*t))
+        g.fillStyle(0x44faff,.13).fillCircle(x,y,r)
+        g.lineStyle(r*.11,0x19edff,.28).strokeCircle(x,y,r)
+        g.lineStyle(Math.max(2,r*.032),0x8bffff,.95).strokeCircle(x,y,r)
+        g.lineStyle(r*.05,0xffffff,.8).beginPath().arc(x,y,r*.9,3.8,4.34).strokePath()
+        this.sparkle(x-r*.61,y-r*.79,r*.16,0xffffff,.95)
+      }
       if(f.invincible<=0 || Math.sin(f.time*28)>.05)
-        object({kind:'ship',x:this.screen(f.pilot.translation().x),y:h*.84,size:d,spin:f.tilt,turn:-f.tilt*.92})
+        object({kind:'ship',x,y,size:d,spin:f.tilt,turn:-f.tilt*.92})
       const drops=f.drops.map((drop)=>{
         const p=drop.body.translation()
         const isRock=drop.kind==='rock'
         const angle=f.time+drop.id*8.89
         const s={kind:drop.kind,x:this.screen(p.x),y:p.y*h/10}
-        object({...s,size:Math.max(Math.min(38,h*.096),d*(isRock?.415:.4)),spin:isRock?angle*.6:Math.sin(2*angle)*.23,turn:isRock?angle:Math.sin(3.4*angle)*.48})
+        const size=Math.max(Math.min(38,h*.096),d*(isRock?.415:.4))
+        if(!isRock && f.active('magnet') && p.y>=2.5 && s.y<y){
+          const u=(t*1.45+.5)%1
+          g.lineStyle(size*.15,0xff6fdf,.2).lineBetween(s.x,s.y,x,y)
+          g.lineStyle(1.5,0xffbef5,.7).lineBetween(s.x,s.y,x,y)
+          this.sparkle(s.x+(x-s.x)*u,s.y+(y-s.y)*u,size*.15,0xfff1fb,.96)
+        }
+        if(f.active('surge')){
+          g.lineStyle(size*.045,0xffcf81,.68)
+          g.lineBetween(s.x-size*.38,s.y-size*.32,s.x-size*.38,s.y-size*1.33)
+          g.lineBetween(s.x+size*.38,s.y-size*.32,s.x+size*.38,s.y-size*.94)
+        }else if(f.active('slow')){
+          g.lineStyle(size*.05,0x91efff,.7).strokeCircle(s.x,s.y,size*.55)
+          this.sparkle(s.x-size*.32,s.y-size*.68,size*.15,0xb1faff,.9)
+          this.sparkle(s.x+size*.28,s.y-size*.9,size*.1,0xeaffff,.72)
+        }
+        object({...s,size,spin:isRock?angle*.6:Math.sin(2*angle)*.23,turn:isRock?angle:Math.sin(3.4*angle)*.48})
         return s
       })
       field.dataset.objects=JSON.stringify(drops)

@@ -7,7 +7,23 @@
 Steer with the arrow keys, A and D, or a finger or mouse drag. Catch ten gold stars. Each meteor costs one of three lives. In solo play, press P or Escape to pause.
 
 - **Play** starts a solo round. The best time and sound setting stay on the device. After a win, copy a challenge link to let a friend race the same pattern against your progress. The link contains the course seed and ten catch times.
+- **AI Remix** is a solo run to 30 stars. Every ten seconds of play, the director looks at catches, misses and lost lives and asks a small local language model for two rules and a new star movement pattern. You can keep steering while it writes. These runs have separate rules and leave classic records and races alone.
 - **Live race** pairs the next two pilots to join. The first to ten stars wins. Leaving or losing all three lives gives the other pilot the win. If the server is asleep, allow about a minute to connect. Everyone can play solo while it is unavailable.
+
+## Try a remix
+
+Choose **AI Remix → Start AI** in a current browser. The first launch loads about 102 MB including [SmolLM2-135M-Instruct](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) from Hugging Face. [Wllama](https://github.com/ngxson/wllama) caches the model in browser storage when available and runs it locally in a worker. Your requests and game statistics stay on the device. Model loading and generation speed depend on the browser and device. Choose **Play with the code editor only** to skip the model and keep manual rules for the whole run.
+
+During play, press **R** or tap **Remix** to pause and edit. In **Ask AI**, try “Give me a shield every 2 stars for 4 seconds”. Short requests work best. The director constrains the model's choices to six game effects, with stronger help after mistakes and more challenging movement for a strong run. Active rules glow yellow. The next automatic update can replace your edits.
+
+In **Live code**, try these two event rules and set star motion to `Math.sin(t*3)*1.2`. Press **Run code** to resume the same round.
+
+```text
+on catch every 2 -> shield 4
+on wave every 3 -> double 2
+```
+
+The [rule interpreter](src/rules.ts) accepts one to three handlers for wave, catch, hit or miss. Choose shield, magnet, double, slow, drift or surge every 1–5 events for 1–8 seconds. The [motion sandbox](src/motion.ts) runs only arithmetic over time `t` with selected Math functions in an isolated [QuickJS](https://github.com/justjake/quickjs-emscripten) WebAssembly context with memory and time limits. Only 180 finite horizontal speeds, clamped to ±1.65, reach the physics loop. An invalid edit keeps the existing rules.
 
 ## Run locally
 
@@ -26,6 +42,8 @@ Colyseus encodes the challenge links and runs real-time two-player races. A sing
 `npm run build` type-checks the client and builds `dist/`. Run `npm run preview -- --port 5173` in a separate terminal. The Playwright scripts use the local game by default. Override `GAME_URL` to test a deployment.
 
 - `node graphics-check.mjs` checks the three rendering paths and keyboard controls in Chrome. Set `CHANNEL` to another installed Chromium channel if necessary.
+- `node --experimental-strip-types --test rules-test.mjs physics-tests.mjs motion-test.mjs` checks the interpreter, physics and sandbox.
+- `node remix-test.mjs` downloads the real model in a fresh Chrome context, checks cached startup, flies through an automatic change, then tries a request and live edits. `node remix-manual-test.mjs` blocks the AI module on the built site and wins a manual game with touch controls.
 - `node playtest.mjs` checks the menus, audio control, solo win and loss, replay links and touch input. Set `RACE=1` to include a two-browser race. The optional `RACE=finish` variant can set a real server record. Use a local server for routine testing.
 - In `server/`, run `npm ci` and `npm test` for the Colyseus protocol and PostgreSQL permission checks.
 
