@@ -1,4 +1,5 @@
 import { Studio } from './studio.js';
+import { Leaderboard } from './leaderboard.js';
 import { randomInt } from 'node:crypto';
 import { type Client, Room, createEndpoint, createRouter, defineRoom, defineServer } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
@@ -69,11 +70,16 @@ abstract class Race extends Room {
 }
 
 export function raceServer(records: RecordBook, studio = new Studio(records)) {
+  const board = new Leaderboard(records, !process.env.RENDER);
   return defineServer({
     greet: false,
     transport: new WebSocketTransport({ maxPayload: 4096 }),
     rooms: { race: defineRoom(class extends Race { protected records = records; }) },
     routes: createRouter({
+      scores: createEndpoint('/api/scores', { method: 'GET', requireRequest: true },
+        async ctx => board.list(ctx.request)),
+      saveScore: createEndpoint('/api/scores', { method: 'POST', requireRequest: true, disableBody: true },
+        async ctx => board.save(ctx.request)),
       status: createEndpoint('/api/astra', { method: 'GET' }, async () => studio.status()),
       invent: createEndpoint('/api/astra', { method: 'POST', requireRequest: true, disableBody: true },
         async ctx => studio.create(ctx.request)),

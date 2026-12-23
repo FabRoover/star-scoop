@@ -20,17 +20,26 @@ async function validate(code: string) {
     return 'Invalid or oversized function body. Check syntax and keep it short.'
   }
   try {
+    let drawn = false, interacted = false
     await rehearse(json => {
       const start = performance.now(), cpu = now()
       try {
         const output = vm.step(json)
         frames++
-        return readFrame(output)
+        const frame = readFrame(output)
+        if (workerData.fusion) {
+          if (frame.births?.length || frame.points || frame.task || frame.life) throw Error('Invalid bonus')
+          if (frame.art.some(a => a.x >= 0 && a.x <= 10 && a.y >= 0 && a.y <= 10)) drawn = true
+          if (frame.edits.some(e => e.vx !== undefined || e.vy !== undefined || (e.id === 2 && e.remove))) interacted = true
+        }
+        return frame
       } finally {
         maxWall = Math.max(maxWall, performance.now() - start)
         maxCPU = Math.max(maxCPU, now() - cpu)
       }
     })
+    if (workerData.fusion && (!drawn || !interacted))
+      return 'Draw moving art AND influence real objects in the first three seconds. Include a broad pull on star velocity or repel passing rocks.'
     return null
   } catch (err) {
     if (err instanceof Error && err.message.startsWith('No visible change')) {
@@ -42,5 +51,5 @@ async function validate(code: string) {
   }
 }
 
-const failure = await validate(workerData)
+const failure = await validate(workerData.code)
 parentPort!.postMessage({failure, frames, cpuClock, maxWall:Math.round(maxWall), maxCPU:Math.round(maxCPU)})

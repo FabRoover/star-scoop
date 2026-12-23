@@ -1,10 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Run, ScorePage, SaveResult } from './leaderboard.js';
 
 type Database = {
   public: {
     Tables: {};
     Views: {};
     Functions: {
+      star_scoop_scores: {
+        Args: { page_number: number };
+        Returns: ScorePage;
+      };
+      star_scoop_save_score: {
+        Args: { write_token: string; id: string; pilot: string; score: number; duration_ms: number };
+        Returns: SaveResult;
+      };
       star_scoop_reserve: {
         Args: { request_id: string; daily_limit: number; write_token: string };
         Returns: boolean;
@@ -35,6 +44,23 @@ export class RecordBook {
   }
 
   get configured() { return !!this.db && /^[a-f0-9]{64}$/.test(this.token); }
+
+  async scores(page: number): Promise<ScorePage> {
+    if (!this.db) throw Error('Missing leaderboard');
+    const { data, error } = await this.db.rpc('star_scoop_scores', { page_number: page })
+      .abortSignal(AbortSignal.timeout(8000));
+    if (error || !data) throw Error('Leaderboard unavailable');
+    return data;
+  }
+
+  async saveScore(run: Run): Promise<SaveResult> {
+    if (!this.configured) throw Error('Missing leaderboard');
+    const { data, error } = await this.db!.rpc('star_scoop_save_score', {
+      write_token: this.token, id: run.runId, pilot: run.name, score: run.stars, duration_ms: run.timeMs,
+    }).abortSignal(AbortSignal.timeout(8000));
+    if (error || !data) throw Error('Leaderboard unavailable');
+    return data;
+  }
 
   async reserve(request_id: string, daily_limit: number) {
     if (!this.configured) throw Error('Missing ledger');

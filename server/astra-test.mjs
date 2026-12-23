@@ -99,3 +99,16 @@ test('unknown usage holds the reservation, and oversize player input never goes 
   await assert.rejects(run(' '), AstraError)
   assert.equal(calls.length,1)
 })
+
+test('a fusion needs a visible bonus and an actual effect on falling objects', async () => {
+  const bonus='// Tide Wave | A wave pulls stars toward you\n'+script+';for(const s of stars)s.vx=player.x-s.x'
+  for(const invalid of [script, 'for(const r of rocks)r.remove=true', bonus+';point(3)']){
+    const {run,calls}=provider(message(invalid),message(bonus))
+    const result=await run('Fuse Rockets + Frost. Twist: Use a wave')
+    assert.equal(result.effort,'high')
+    assert.equal(result.code,bonus)
+    assert.match(calls[0].body.instructions,/six-second/)
+    assert.match(calls[1].body.instructions,/six-second/)
+    assert.equal(calls.length,2)
+  }
+})

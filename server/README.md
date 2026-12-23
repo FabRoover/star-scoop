@@ -1,4 +1,4 @@
-# Star Scoop races and Astra
+# Star Scoop leaderboard, races and Astra
 
 The optional Colyseus service matches two pilots. Both browsers receive one seed and a three-second countdown. The first to ten stars wins. Running out of lives or leaving a started race awards the win to the other pilot. Only a ten-star finish can set the fastest time.
 
@@ -18,7 +18,7 @@ The server defaults to [127.0.0.1 on port 2567](http://127.0.0.1:2567/health). S
 
 ## Hosting without charges
 
-1. In a dedicated [Supabase Free](https://supabase.com/pricing) project, run [record.sql](record.sql) in the SQL editor. Keep the `star_scoop_private` schema outside the Data API's exposed schemas. Follow the token setup below. The race tables store one time and a token digest. No player IDs are stored. Inactive free projects can pause after a week. If the database is unavailable, matches continue with an in-memory record that can be lost on restart.
+1. In a dedicated [Supabase Free](https://supabase.com/pricing) project, run [record.sql](record.sql) and then [leaderboard.sql](leaderboard.sql) in the SQL editor. Keep the `star_scoop_private` schema outside the Data API's exposed schemas. Follow the token setup below. The race tables store one time and a token digest. No player IDs are stored. Inactive free projects can pause after a week. If the database is unavailable, matches continue with an in-memory record that can be lost on restart.
 2. Deploy the repository's [Blueprint](../render.yaml) on a [Render Free](https://render.com/docs/free) web service **in a workspace without a payment method**. Confirm the instance plan is Free and decline paid resources or trials. Render can bill bandwidth and build overages if a payment method is present. With none, exceeding a free allowance can suspend service or builds. The Blueprint adds no Render database and disables automatic deploys.
 3. In the Render service's environment, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from that project, plus the private `RACE_WRITE_TOKEN` described below. Redeploy. No elevated database key is needed. Never put a secret in a `VITE_` variable, the repository or a public build.
 4. Check `https://<your-service>.onrender.com/health` for a successful response. Set `VITE_RACE_URL=wss://<your-service>.onrender.com` when building the web game and deploy that build. A service that has spun down may take about a minute to wake up.
@@ -39,13 +39,21 @@ values (pg_catalog.decode('<64-character digest>', 'hex'))
 on conflict (singleton) do update set token_hash = excluded.token_hash;
 ```
 
-Anyone can read the fastest time through `public.star_scoop_best(null, '')`. The server uses the token for race updates and spending reservations, with a publishable database key and no user session. The database checks the token and accepts only records from 5 to 300 seconds. Missing credentials leave new times in memory.
+Anyone can read the fastest time through `public.star_scoop_best(null, '')`. The server uses the token for score submissions, race updates and spending reservations, with a publishable database key and no user session. The database checks the token and accepts only records from 5 to 300 seconds. Missing credentials leave new times in memory.
+
+## Global leaderboard
+
+After a solo flight, pilots can choose to publish a nickname, star count and duration. The board includes every submitted run, even repeated names and zero scores. Higher scores come first. Earlier submissions break ties. The server stores a timestamp and a random submission ID for safe retries. The private ID is omitted from public pages. No account or login is needed.
+
+- `GET /api/scores?page=1` returns a ranked page of 25 runs, total count and page count.
+- `POST /api/scores` accepts a plain text JSON body containing `name`, `stars`, `timeMs` and a version 4 UUID `runId`. It returns the rank and page at submission time. Only the server has the token needed to insert a run in Supabase.
+- The browser simulates solo play. Format checks, pacing checks, duplicate protection and a short request limit reduce accidental or casual misuse. The scores are for friendly competition. If the database is offline, reads and writes fail visibly and the player can retry.
 
 ## Astra and spending controls
 
 Run [astra.sql](astra.sql) once after setting up [record.sql](record.sql). Use a dedicated OpenAI project key with Responses API access. Store it as `OPENAI_API_KEY` in the server environment and redeploy. The default `ASTRA_DAILY_USD` is 1 USD per UTC day for the entire public game. Set it to a whole number from 1 to 10, or use 0 to turn off new generations. A missing key, invalid limit or unavailable budget ledger prevents API calls. Never put credentials in the client.
 
-`GET /api/astra` reports whether the server has the required configuration. It never invokes the model or confirms available funds. `POST /api/astra` takes a plain text idea up to 240 characters and 500 UTF-8 bytes. It returns validated code and the successful effort. The server accepts the GitHub Pages origin and, for local servers, localhost. Origin and short per-IP cooldowns reduce casual misuse. The endpoint is public, so anyone could exhaust the shared allowance.
+`GET /api/astra` reports whether the server has the required configuration. It never invokes the model or confirms available funds. `POST /api/astra` takes a plain text idea up to 240 characters and 500 UTF-8 bytes. It returns validated code and the successful effort. A prompt starting with `Fuse ` uses the timed Forge instructions and requires both a visible effect and a change to a falling object during rehearsal. The server accepts the GitHub Pages origin and, for local servers, localhost. Origin and short per-IP cooldowns reduce casual misuse. The endpoint is public, so anyone could exhaust the shared allowance.
 
 Each request reserves $0.60 before calling [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) at Standard rates. Output ceilings are 4,200 tokens on Medium and 7,200 on the single High retry, including reasoning. Each input is limited to 5,000 bytes plus request framing. At [$10 per million input tokens including short cache writes and $40 per million output tokens](https://developers.openai.com/api/docs/pricing), the pair fits inside this reservation. Review these assumptions when rates change. The app limit is for this game and excludes taxes, price changes and unrelated project traffic.
 
