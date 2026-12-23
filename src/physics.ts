@@ -31,8 +31,17 @@ export class Flight {
   readonly goal: number
   art:Mark[]=[]
   mission?:{text:string,target:number,progress:number}
+  get endless(){return this.goal===Infinity}
+  get speed(){
+    if(!this.endless)return 1
+    // Both survival and catches raise the pace. Approach 3.4× smoothly, leaving
+    // enough time to read the next wave even in a very long run.
+    const pressure=this.time*.008+this.stars*.01
+    return 1+2.4*pressure/(1+pressure)
+  }
   get won(){return this.mission?this.mission.progress>=this.mission.target:this.stars>=this.goal}
   get summary(){
+    if(this.endless)return this.stars+(this.stars===1?' star':' stars')
     const m=this.mission
     return m?m.text+' · '+m.progress+' / '+m.target:this.stars+' of '+this.goal+' stars'
   }
@@ -61,17 +70,27 @@ export class Flight {
 
   applyFrame({art,edits,task,points,life,births}:Frame){
     this.art=art
-    if(task&&!this.mission)this.mission={...task,progress:0}
-    if(this.mission)this.mission.progress=Math.min(this.mission.target,this.mission.progress+points)
-    else this.stars=Math.min(this.goal,this.stars+points)
-    if(life<0&&this.invincible<=0){this.lives--;this.invincible=1.35}
-    if(life>0)this.lives=Math.min(3,this.lives+1)
-    for(const b of births??[])if(this.drops.length<24)this.spawn(b.kind,b.x,b.vy,b.y,b.vx)
+    // Endless runs score only by catching stars from the normal wave schedule.
+    if(!this.endless){
+      if(task&&!this.mission)this.mission={...task,progress:0}
+      if(this.mission)this.mission.progress=Math.min(this.mission.target,this.mission.progress+points)
+      else this.stars=Math.min(this.goal,this.stars+points)
+      if(life<0&&this.invincible<=0){this.lives--;this.invincible=1.35}
+      if(life>0)this.lives=Math.min(3,this.lives+1)
+      for(const b of births??[])if(this.drops.length<24)this.spawn(b.kind,b.x,b.vy,b.y,b.vx)
+    }
     for(const edit of edits){
       const index=this.drops.findIndex(d=>d.id===edit.id)
       if(index<0)continue
-      const body=this.drops[index].body
-      if(edit.remove){
+      const {body,kind}=this.drops[index]
+      if(this.endless&&kind==='star'){
+        if(edit.vx===undefined&&edit.vy===undefined)continue
+        const v=body.linvel()
+        // Bound against free fall at this height, so repeated edits can't
+        // compound into stopping or reversing a star.
+        const fall=this.speed*Math.sqrt(2.35**2+2*.98*Math.max(0,body.translation().y+.42))
+        body.setLinvel({x:clamp(edit.vx??v.x,-4,4),y:clamp(edit.vy??v.y,fall*.65,fall*1.25)},true)
+      }else if(edit.remove){
         this.world.removeRigidBody(body)
         this.drops.splice(index,1)
       }else{
@@ -165,6 +184,7 @@ export class Flight {
   }
 
   step(target: number, contact:(drop:Drop, caught:boolean)=>void, intercept?:(rock:Drop)=>void){
+    if(this.endless&&this.lives<=0)return
     this.time+=STEP
     this.invincible-=STEP
     const x = this.pilot.translation().x
@@ -174,15 +194,21 @@ export class Flight {
 
     if(this.time>=this.next){
       this.fire('wave')
-      const speed = 2.35+Math.min(2.15,this.time*.077)
-      const sx = this.wave===0 ? 5 : .78+this.random()*8.44
+      const pace=this.speed
+      const speed=this.endless ? 2.35*pace : 2.35+Math.min(2.15,this.time*.077)
+      if(this.endless)this.world.gravity.y=.98*pace*pace
+      // An occasional straight shot at the launch-time lane discourages
+      // parking in a corner. Keep that wave's star clear of the shot.
+      const aimed=this.endless&&this.wave>0&&this.wave%5===0
+      let sx=this.wave===0 ? 5 : .78+this.random()*8.44
+      if(aimed&&Math.abs(sx-x)<1.68)sx+=sx<=5?4.2:-4.2
       this.spawn('star',sx,speed)
-      const twin = this.active('double') ? sx+(sx<=5 ? 2 : -2) : undefined
+      const twin = !this.endless&&this.active('double') ? sx+(sx<=5 ? 2 : -2) : undefined
       if(twin!==undefined)this.spawn('star',twin,speed)
       if(this.wave>=1){
         const options = Array.from({length:9},(_,i)=>i+1).filter(x=>
           Math.abs(x-sx)>1.68 && (twin===undefined || Math.abs(x-twin)>1.68))
-        const m = options[Math.floor(this.random()*options.length)]
+        const m = aimed ? x : options[Math.floor(this.random()*options.length)]
         this.spawn('rock',m,speed+.08)
         if(this.wave>=6 && this.wave%2===0){
           const rest=options.filter(x=>Math.abs(x-m)>1.75)
@@ -190,10 +216,21 @@ export class Flight {
         }
       }
       this.wave++
-      this.next+=Math.max(.74,1.17-this.time*.018)
+      this.next+=this.endless ? 1.17/(1+.55*(pace-1)) : Math.max(.74,1.17-this.time*.018)
     }
 
     if(this.program)this.applyMotion()
+    else if(this.endless){
+      // A velocity edit can outlive the worker frame that issued it.
+      for(const {body,kind} of this.drops){
+        if(kind!=='star')continue
+        const v=body.linvel()
+        if(!v.x)continue
+        const x=body.translation().x
+        const vx=clamp(v.x,(.55-x)/STEP,(9.45-x)/STEP)
+        if(vx!==v.x)body.setLinvel({x:vx,y:v.y},true)
+      }
+    }
     this.world.step()
     if(this.rockets.length||this.active('rockets'))this.updateRockets(intercept)
     for(let i=this.drops.length-1;i>=0;i--){

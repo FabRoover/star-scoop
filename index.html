@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d47">
-<meta name="description" content="Make up your own rules as you fly. Catch stars, fight a boss, or tell Astra what happens next.">
+<meta name="description" content="Scoop stars, dodge meteors and fuse powers in a race against gravity. How high can you climb on the global leaderboard?">
 <title>Star Scoop</title>
 <link rel="icon" href="./star.svg">
 <link rel="stylesheet" href="./src/style.css">
@@ -40,29 +40,18 @@
   </header>
   <div id="rival" hidden></div>
   <div id="flightDeck" hidden>
-    <div id="transmission" hidden>
-      <span id="ruleList" role="status"></span>
-      <button id="undo" title="Clear the current rule" aria-label="Clear current rule" hidden>×</button>
+    <div id="charge"><img id="perkIcon" src="./boosts/forge.svg" alt="">
+      <div><div id="chargeLabel"></div><div id="chargeTrack"><i></i></div></div>
     </div>
-    <div id="radio"></div>
+    <div id="effect" hidden role="status"></div>
   </div>
   <section id="menu">
     <h1><img src="./title.svg" alt="Star Scoop"></h1>
     <div id="choices">
-      <p id="goal">Catch <strong>10 stars</strong> and dodge the meteors!</p>
-      <div id="preflight">
-        <div id="console">
-          <form id="order" autocomplete="off">
-            <label for="idea"><svg><use href="#magic"/></svg><span>Astra</span></label>
-            <input id="idea" aria-label="Your rule for this flight" placeholder="Invent a rule for this flight…" maxlength="240" enterkeyhint="go">
-            <button type="submit" id="send" hidden aria-label="Apply your rule"><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
-          </form>
-          <div id="quick"><span>Instant</span></div>
-          <div id="building" role="status" hidden><svg><use href="#magic"/></svg><span id="progress"></span><button id="fly">Fly now</button></div>
-        </div>
-      </div>
+      <p id="goal">Catch stars. Dodge meteors. <strong>Stay alive!</strong></p>
+      <button id="go" class="primary" disabled><svg><use href="#triangle"/></svg><span>Loading…</span></button>
       <div class="modes">
-        <button id="go" class="primary" disabled><svg><use href="#triangle"/></svg><span>Loading…</span></button>
+        <button id="rankings" class="mini"><svg><use href="#trophy"/></svg>Leaderboard</button>
         <button id="race" class="mini" hidden><svg><use href="#flag"/></svg>Live race</button>
       </div>
     </div>
@@ -78,24 +67,64 @@
         <p>Original saucer made in Blender. Skies created with ChatGPT Image Generation.</p>
         <p>Meteor adapted from a Meshy 7.1 model by <a href="https://huggingface.co/datasets/scenario-labs/3d-collection" target="_blank" rel="noopener">Scenario</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
         <p>Sound effects by <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
-        <p>Custom ideas go to OpenAI through the game server. Leave out personal information. The three examples run on this device.</p>
+        <p>Fusing powers sends your chosen pair and optional twist to OpenAI for a bonus. Keep twists and public nicknames free of personal details.</p>
         <a href="./credits.txt" target="_blank" rel="noopener">Full credits</a>
       </div>
-      <details id="sourceView" hidden>
-        <summary>View or edit the flight code</summary>
-        <textarea aria-label="Mechanic JavaScript" id="mechanic" rows="6" spellcheck="false" autocapitalize="off" maxlength="6000"></textarea>
-        <div><a href="./invent.txt" target="_blank" rel="noopener">Game API</a><button id="runMechanic" class="mini">Run code</button></div>
-        <span id="codeStatus" role="status"></span>
-      </details>
-      <span id="nextFlight" role="status" hidden></span>
+      <div id="result" hidden>
+        <div class="starResult"><img src="./star.svg" alt=""><strong id="finalScore"></strong> <span id="starUnit">stars</span></div>
+        <p id="runSummary"></p>
+        <form id="postScore">
+          <label for="pilotName">Save to the global leaderboard</label>
+          <div class="nameRow"><input required id="pilotName" maxlength="16" placeholder="Public nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"><button class="mini" type="submit" id="submitScore">Save</button></div>
+        </form>
+        <p id="saveStatus" aria-live="polite"></p>
+        <button id="showBoard" class="boardLink"><svg><use href="#trophy"/></svg>Global leaderboard</button>
+      </div>
       <button id="again" class="primary"></button>
-      <button id="share" class="mini" hidden>Copy challenge link</button>
-      <input readonly aria-label="Challenge link" id="url" hidden>
       <button id="home" class="link">Main menu</button>
     </section>
   </div>
   <div id="message" role="status" hidden></div>
 </main>
+<dialog id="forge" aria-labelledby="forgeTitle">
+  <div class="panel">
+    <div id="earned"><img src="./star.svg" alt=""><span id="earnedCount"></span> stars collected</div>
+    <h2 id="forgeTitle">Astra Forge</h2>
+    <p id="instructions">Choose <strong>two powers</strong> to fuse.</p>
+    <div id="cards"></div>
+    <form id="craft">
+      <details id="addTwist">
+        <summary>Add your own twist</summary>
+        <input id="idea" maxlength="84" aria-label="Optional twist" placeholder="Make them bounce like pinballs…" autocomplete="off">
+        <small>Your twist goes to OpenAI. Leave out personal details.</small>
+      </details>
+      <button id="fuse" class="primary" disabled><svg><use href="#magic"/></svg><span>Pick two</span></button>
+      <p id="forgeHint">Use both for 8s. Astra invents a bonus as you fly.</p>
+    </form>
+    <button class="link" id="skip">Skip this upgrade</button>
+  </div>
+</dialog>
+<dialog id="board" aria-labelledby="boardTitle">
+  <div class="panel">
+    <button id="closeBoard" aria-label="Close leaderboard" class="icon">×</button>
+    <svg class="cup"><use href="#trophy"/></svg>
+    <h2 id="boardTitle">Leaderboard</h2>
+    <p id="boardNote" role="status">Global · All runs</p>
+    <div id="scoreScroll">
+      <table id="scores">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Pilot</th><th scope="col">Time</th><th scope="col">Stars</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="emptyBoard" role="status"></p>
+    </div>
+    <button class="mini" id="refreshBoard">Refresh</button>
+    <nav id="pages" aria-label="Leaderboard pages" hidden>
+      <button id="prevPage" class="mini" aria-label="Previous page">←</button>
+      <span id="pageNumber"></span>
+      <button id="nextPage" class="mini" aria-label="Next page">→</button>
+    </nav>
+  </div>
+</dialog>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="crystal" x2=".3" y2="1">
+    <stop stop-color="#fff8fc"/><stop offset=".24" stop-color="#f7aaff"/><stop offset=".64" stop-color="#ae57ff"/><stop offset="1" stop-color="#4624df"/>
+  </linearGradient>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#edfdff"/><stop offset=".45" stop-color="#71f4fe"/><stop offset="1" stop-color="#288dff"/>
+  </linearGradient>
+  <linearGradient id="wish" x2=".2" y2="1">
+    <stop stop-color="#fffcc1"/><stop offset=".52" stop-color="#ffdd28"/><stop offset="1" stop-color="#ff912f"/>
+  </linearGradient>
+  <path id="spark" d="M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12Z"/>
+</defs>
+<g stroke="#231058" stroke-width="4">
+  <path fill="url(#sky)" d="M31 85 L12 58 L13 38 L32 50 L45 82Z"/>
+  <path fill="url(#sky)" d="M58 80 L75 55 L94 48 L91 67 L69 85Z"/>
+</g>
+<path fill="#5655ee" d="M15 42 L27 58 L36 79 L30 80 L15 58Z M79 66 L91 53 L89 66 L66 84Z"/>
+<path fill="none" stroke="#fff" stroke-width="2.8" d="M19 45 L26 50 M80 58 L86 56"/>
+<g transform="rotate(8 50 50)">
+  <path fill="url(#crystal)" stroke="#24104f" stroke-width="4.5" d="M48 7 Q50 4 52 7 L75 31 L71 76 L49 94 L27 76 L25 31Z"/>
+  <path fill="#8843e9" d="M52 10 L73 32 L63 43Z"/>
+  <path fill="#fff0ff" d="M49 9 L38 42 L27 31Z"/>
+  <path fill="#dd88fc" d="M28 34 L38 43 L41 76 L29 74Z"/>
+  <path fill="#6515cb" d="M72 34 L63 42 L54 80 L69 75Z"/>
+  <path fill="#f15afa" d="M63 42 L67 39 L58 75 L53 81Z"/>
+  <path fill="#502bc2" d="M29 74 L54 80 L69 75 L49 91Z"/>
+  <path fill="#f997ff" d="M29 74 L47 85 L49 91Z"/>
+  <path fill="#ffe9ff" d="M34 38 L62 39 L73 32 L63 43 L38 44Z"/>
+  <path fill="none" stroke="#fff" stroke-width="3.7" d="M48 17 L43 31 M32 45 L33 54"/>
+  <use href="#spark" transform="translate(50 55) scale(1.34)" fill="#fff"/>
+</g>
+<use href="#spark" transform="translate(22 21) scale(1.28)" fill="url(#wish)" stroke="#291053" stroke-width="2.3"/>
+<use href="#spark" transform="translate(22 21) scale(.59)" fill="#fff"/>
+<use href="#spark" transform="translate(85 25)" fill="url(#wish)" stroke="#291053" stroke-width="2.4"/>
+<use href="#spark" transform="translate(11 78) scale(.76)" fill="#feee6b"/>
+<use href="#spark" transform="translate(80 83) scale(.8)" fill="#7afff4"/>
+</svg>

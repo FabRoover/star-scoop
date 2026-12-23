@@ -1,50 +1,34 @@
-STAR SCOOP  /  INVENT
+STAR SCOOP  /  ASTRA FORGE
 
-Write the body of a JavaScript function called once per simulation update.
-Pause a solo flight. Choose View or edit the flight code, then Run code.
-The game supplies the loop and the parameters. No imports or browser APIs.
+Catch five stars, then pick two cards. Add a twist if you like.
+Example — Make two icy moons bounce between meteors like pinballs.
+The two selected powers last eight seconds. Astra writes a six-second bonus.
+The bonus activates after the basic pair finishes and the code passes validation.
 
-WORLD
-World coordinates are 0 to 10. Right is positive x, down is positive y.
-The player steers horizontally at y = 8.4. Draw each frame.
-t is elapsed game time since this mechanic began, in seconds.
-dt is the current time step in seconds. Update rates vary.
-s is an initially empty object. Store custom state and objects here.
-player supplies x, y, score and lives. It is a read-only snapshot for gameplay.
-stars and rocks are arrays of falling bodies. meteors aliases rocks.
-Each body has id, kind, x, y, vx, vy. Set x/y to reposition it, vx/vy to
-change velocity, or remove=true to delete it. You can also push new bodies
-without IDs or splice old ones out. Rapier applies gravity afterward.
+HOW IT WORKS
+The bonus is the body of a JavaScript function in a sandbox. There are no
+browser APIs or network calls inside the function. Its arguments include
 
-ACTIONS
-draw(shape, color, x, y, radius, angle=0)
-  Draw a shape with a CSS color name or hex string. Angle is in radians.
-  Choose circle, ring, triangle, square, hexagon, star, diamond, heart, bolt,
-  eye, wing, spike or moon. Layer shapes at the same position to build sprites.
-  Unknown shapes use a circle. All art is cleared and redrawn on each update.
-touch(x, y, radius) returns true for contact with the ship.
-spawn("star" or "rock", x, y, vx=0, vy=2) creates a Rapier body.
-hurt() removes one life when vulnerable. heal() restores one up to three.
-goal("short objective", target) changes the win condition on its first call.
-  Target is an integer from 1 to 999. The new objective starts at zero.
-  Natural catches keep counting toward the old star score in the background.
-point(amount=1) advances the objective, or the star score if no goal was set.
-  Count events once. A repeated contact may otherwise score every frame.
+  t, dt       Seconds since activation and seconds since the last update
+  s           Local state that persists between updates of this bonus
+  player      A snapshot with x, y, score, lives
+  stars       Falling stars
+  rocks       Falling meteors
 
-EXAMPLE
-goal("Thread the gates",3)
-const x=5+3*Math.sin(t*1.7)
-const y=(t*3)%11
-draw("ring","cyan",x,y,.85,t)
-if(touch(x,y,.5) && t>(s.next||0)){ point(); s.next=t+1 }
+The world is 10 by 10. Right increases x and down increases y.
+You steer horizontally at y = 8.4. Each drop has id, kind, x, y, vx, vy.
+Only velocity changes affect stars. Sideways speed is capped at 4.
+Stars cannot freeze, reverse or teleport. Meteors can be moved,
+deflected or destroyed. Set rock.remove = true to destroy one.
+Use Math.hypot for collisions. Drawn shapes have no built-in physics.
 
-LIMITS
-Inventions run in an isolated QuickJS worker. A short simulation checks the
-code before it goes live. No DOM, networking, external storage or timer APIs.
-Use t and dt. No asynchronous code. Store persistent state only in s.
-Keep a snippet under 6,000 characters. Maximum 64 marks per frame, radii
-0.04 to 2.5, velocity components ±9, 6 births per frame with space for up to
-24 bodies before reserved capacity, 5 points per frame, and 3 lives.
-A stopped script returns to ordinary star catching. Clear removes the rule
-and custom objective. It does not rewind the round or the remaining lives.
-No script, personal best or custom objective is saved or shared.
+DRAWING
+draw(shape, color, x, y, radius, angle)
+Draw up to 64 marks each update. Use a hex color, radius 0.04 to 2.5,
+and angle in radians. Shapes include circle, ring, triangle, square,
+hexagon, star, diamond, heart, bolt, eye, wing, spike and moon.
+
+SCORING
+Only a real catch scores a point. A bonus cannot grant lives, add points,
+spawn more drops or change the goal. Code is checked on the server and
+again in the browser. Races and legacy ten-star challenges have fixed rules.

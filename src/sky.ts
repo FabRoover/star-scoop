@@ -114,9 +114,9 @@ export class Sky {
     if(!f){
       const wide=w>=h*5/6
       const landscape=wide&&w>h&&h<=550
-      const d=Math.min(w*.44,h*(landscape?.31:.221))
+      const d=Math.min(w*.44,h*(landscape?.31:.24))
       const cx=w*(landscape?.23:.5)
-      const cy=h*(landscape?.695:wide?.422:.413)+Math.sin(t*2.25)*d*.028
+      const cy=h*(landscape?.695:wide?.465:.45)+Math.sin(t*2.25)*d*.028
       const sep=Math.min(w*(landscape?.192:.37),h*(landscape?.345:.275))
       object({kind:'ship',x:cx,y:cy,size:d,spin:.078*Math.sin(t*1.45)+.044,turn:Math.sin(t*1.1)*.15})
       object({kind:'star',x:cx-sep*.84,y:cy+d*.037+Math.sin(t*2.4)*5,size:d*.34,spin:.32,turn:Math.cos(t)*.37})

@@ -4,7 +4,8 @@ import type { Room } from '@colyseus/sdk'
 import { Flight, STEP, GOAL } from './physics'
 import { Models } from './models'
 import { Sky } from './sky'
-import { decodeChallenge, encodeChallenge } from './challenge'
+import { decodeChallenge } from './challenge'
+import { Scores } from './scores'
 import { Deck } from './deck'
 
 const byId=(id:string)=>document.getElementById(id)!
@@ -22,7 +23,7 @@ const seconds=(t:number)=>t.toFixed(2)+'s'
 const models=new Models()
 const endpoint:string=import.meta.env.VITE_RACE_URL??'wss://star-scoop-race.onrender.com'
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
-type Mode='menu'|'playing'|'over'|'paused'|'credits'|'waiting'|'countdown'|'finishing'
+type Mode='menu'|'playing'|'over'|'forge'|'paused'|'credits'|'waiting'|'countdown'|'finishing'
 type Finish={won:boolean;reason:'stars'|'lives'|'disconnect';timeMs:number;bestMs:number|null}
 
 class Scoop extends Phaser.Scene {
@@ -30,15 +31,14 @@ class Scoop extends Phaser.Scene {
   f?:Flight
   mode:Mode='menu'
   muted=get('mute')==='yes'
-  best=Number(get('time'))||0
-  high=Number(get('stars'))||0
+  high=Number(get('endlessBest'))||0
   target=5
   keys!:Record<string,Phaser.Input.Keyboard.Key>
   acc=0
   ready=false
   challenge=decodeChallenge(location.hash.slice(1))
   seed=0
-  times:number[]=[]
+  scores!:Scores
   room?:Room
   session=0
   startsAt=0
@@ -50,7 +50,8 @@ class Scoop extends Phaser.Scene {
 
   create(){
     this.sky=new Sky(this,models)
-    this.deck=new Deck(endpoint,()=>this.hud(),()=>this.resumeRound())
+    this.scores=new Scores(endpoint)
+    this.deck=new Deck(endpoint,()=>this.state('forge'),()=>this.resumeRound(),()=>this.fx('pickup'))
     this.keys=this.input.keyboard!.addKeys('LEFT,RIGHT,A,D',false) as typeof this.keys
     const point=(p:Phaser.Input.Pointer)=>{
       if(this.mode==='playing')this.target=this.sky.world(p.x)
@@ -58,8 +59,7 @@ class Scoop extends Phaser.Scene {
     this.input.on('pointerdown',point)
     this.input.on('pointermove',(p:Phaser.Input.Pointer)=>{if(p.isDown)point(p)})
     this.input.keyboard!.on('keydown',(e:KeyboardEvent)=>{
-      if(e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return
-      if(e.code==='KeyR'&&this.mode==='playing'){e.preventDefault();this.deck.focus();return}
+      if(this.scores.openBoard||this.mode==='forge'||e.repeat||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return
       if(e.code==='Escape'||e.code==='KeyP'){
         if(this.mode==='playing')this.pauseRound()
         else if(this.mode==='paused')this.resumeRound()
@@ -81,7 +81,6 @@ class Scoop extends Phaser.Scene {
       this.dialog('Credits','','Back',()=>this.home(),false)
       show('sources',true)
     }
-    byId('share').onclick=()=>void this.share()
     byId('audio').onclick=()=>{
       this.muted=!this.muted
       set('mute',this.muted?'yes':'no')
@@ -124,11 +123,11 @@ class Scoop extends Phaser.Scene {
     byId('flightDeck').inert=mode!=='playing'
   }
   menuText(){
-    title('best',this.best?seconds(this.best):this.high+'/10')
+    title('best',this.high+' ★')
     byId('go').querySelector('span')!.textContent=this.ready?'Play':'Loading…'
     if(this.challenge){
       title('goal','Beat '+seconds(this.challenge.times[9])+' on the same course!')
-    }else byId('goal').innerHTML='Catch <strong>10 stars</strong> and dodge the meteors!'
+    }else byId('goal').innerHTML='Catch stars. Dodge meteors. <strong>Stay alive!</strong>'
   }
   home(){
     if(this.mode!=='credits'&&this.mode!=='menu'&&this.challenge){
@@ -136,7 +135,8 @@ class Scoop extends Phaser.Scene {
       history.replaceState(null,'',location.pathname+location.search)
     }
     this.disconnect()
-    this.deck.menu(!this.challenge)
+    this.deck.stop()
+    this.scores.clear()
     this.f?.destroy()
     this.f=undefined
     this.state('menu')
@@ -156,7 +156,7 @@ class Scoop extends Phaser.Scene {
     title('home','Main menu')
     show('home',home)
     show('again',!!action)
-    for(const id of ['url','sources','share'])show(id,false)
+    show('sources',false)
     show('shade',true)
     byId('tools').inert=true
     byId('menu').inert=true
@@ -166,14 +166,16 @@ class Scoop extends Phaser.Scene {
   startRound(seed?:number){
     this.seed=seed??crypto.getRandomValues(new Uint32Array(1))[0]
     this.f?.destroy()
-    this.f=new Flight(this.seed)
-    title('target','/ '+this.f.goal)
-    this.times=[]
+    this.f=new Flight(this.seed,this.room||this.challenge?GOAL:Infinity)
+    this.scores.clear()
+    show('target',!this.f.endless)
+    byId('clock').classList.toggle('speed',this.f.endless)
+    title('clock',this.f.endless?'1.0×':'0.0s')
     this.acc=0
     this.target=5
     this.sky.bits=[]
     this.state('playing')
-    this.deck.begin(this.f,!this.room&&!this.challenge)
+    this.deck.begin(this.f)
     for(const id of ['shade','record','menu','screen'])show(id,false)
     for(const id of ['stats','clock','hold'])show(id,true)
     show('rival',!!(this.room||this.challenge))
@@ -184,17 +186,14 @@ class Scoop extends Phaser.Scene {
     this.fx('pickup')
   }
   hud(){
-    const {stars,lives,mission,goal}=this.f!
-    title('count',String(mission?.progress??stars))
-    title('target','/ '+(mission?.target??goal))
-    byId('stats').querySelector('img')!.hidden=!!mission
+    const {stars,lives}=this.f!
+    title('count',String(stars))
     byId('lives').setAttribute('aria-label',lives+' lives')
     Array.from(byId('lives').children).forEach((el,i)=>el.classList.toggle('empty',i>=lives))
   }
   pauseRound(){
     if(this.room){this.home();return}
     this.state('paused')
-    this.deck.pause()
     this.dialog('Paused',this.f!.summary,'Resume',()=>this.resumeRound())
   }
   resumeRound(){
@@ -202,17 +201,21 @@ class Scoop extends Phaser.Scene {
     this.state('playing')
     show('shade',false)
     byId('tools').inert=false
+    if(document.hidden&&!this.room)this.pauseRound()
   }
   end(race?:Finish){
     this.state('over')
     const f=this.f!
-    const patch=this.deck.modified
-    this.deck.finish()
+    this.deck.stop()
     const won=race?.won??f.won
     this.fx(won?'win':'loss')
-    const newBest=!patch&&f.stars===GOAL&&(!this.best||f.time<this.best)
-    if(newBest){this.best=f.time;set('time',String(f.time))}
-    if(!patch&&f.stars>this.high){this.high=f.stars;set('stars',String(f.stars))}
+    if(f.endless){
+      const newBest=f.stars>this.high
+      if(newBest){this.high=f.stars;set('endlessBest',String(f.stars))}
+      this.dialog('Game over','','Play again',()=>this.startRound())
+      this.scores.result(f.stars,f.time,newBest,this.high)
+      return
+    }
     let heading=won?'Star scooper!':'Game over'
     let detail=f.summary+' in '+seconds(f.time)
     if(race){
@@ -226,26 +229,8 @@ class Scoop extends Phaser.Scene {
       const diff=Math.round(f.time*100)-Math.round(this.challenge.times[9]*100)
       heading=diff<0?'You won!':diff===0?'Dead heat!':'Rival wins!'
       detail='You  '+seconds(f.time)+'   •   Rival  '+seconds(this.challenge.times[9])
-    }else if(newBest)detail+='\nNew personal best!'
-    if(patch&&won)heading=f.mission?'Mission complete!':'Flight complete!'
+    }
     this.dialog(heading,detail,race?'Race again':'Play again',()=>race?void this.join():this.startRound(this.challenge?.seed))
-    if(!patch&&f.stars===GOAL){
-      show('share',true)
-      title('share','Copy challenge link')
-    }
-  }
-  async share(){
-    const token=encodeChallenge({seed:this.seed,times:this.times})
-    if(!token){title('share','Run too long to share');return}
-    const link=location.origin+location.pathname+'#'+token
-    try{await navigator.clipboard.writeText(link);title('share','Link copied!')}
-    catch{
-      const input=byId('url') as HTMLInputElement
-      input.value=link
-      input.hidden=false
-      input.focus()
-      input.select()
-    }
   }
 
   disconnect(){
@@ -303,16 +288,8 @@ class Scoop extends Phaser.Scene {
       else title('heading','Ready… '+Math.ceil(remaining/1000))
     }
     const f=this.f
-    if(this.mode==='playing'&&f&&!this.deck.frozen){
-      if(this.deck.active){
-        const lives=f.lives,score=f.mission?.progress??f.stars,mission=f.mission
-        this.deck.tick()
-        const change=(f.mission?.progress??f.stars)-score
-        if(lives!==f.lives||mission!==f.mission||change)this.hud()
-        if(f.won||f.lives<=0){this.end();return}
-        if(lives>f.lives)this.fx('hit')
-        else if(lives<f.lives||(mission===f.mission&&change>0))this.fx('pickup')
-      }
+    if(this.mode==='playing'&&f){
+      if(f.endless)this.deck.tick(f)
       this.acc+=dt
       while(this.acc>=STEP){
         this.acc-=STEP
@@ -321,7 +298,6 @@ class Scoop extends Phaser.Scene {
         f.step(this.target,(drop,hit)=>{
           if(!hit)return
           this.sky.burst(drop)
-          if(drop.kind==='star')this.times.push(f.time)
           if(f.lives&&f.stars!==f.goal)this.fx(drop.kind==='star'?'pickup':'hit')
           if(motion)byId(drop.kind==='star'?'stats':'lives').animate([{transform:'scale(1.11)'},{transform:'scale(1)'}],{duration:190})
           this.hud()
@@ -335,11 +311,12 @@ class Scoop extends Phaser.Scene {
           else this.end()
           break
         }
+        if(f.endless&&this.deck.offer(f)){this.acc=0;break}
       }
-      title('clock',f.time.toFixed(1)+'s')
+      title('clock',f.endless?f.speed.toFixed(1)+'×':f.time.toFixed(1)+'s')
       if(this.challenge)title('rival','Rival  '+this.challenge.times.filter(t=>t<=f.time).length+' / 10')
     }
-    this.sky.draw(f,this.mode==='paused'||this.deck.frozen?0:dt)
+    this.sky.draw(f,this.mode==='paused'||this.mode==='forge'?0:dt)
   }
 }
 
