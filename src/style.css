@@ -37,7 +37,7 @@ h1 img{display:block;width:100%}
 .mini{display:flex;align-items:center;gap:.5em;padding:.45em 1.2em;background:linear-gradient(#423898,#2c246e);border:2px solid #aca7ff;border-radius:50px;font-size:clamp(15px,2.3vmin,25px);font-weight:900;box-shadow:0 4px 0 #0e0c48;line-height:1.15;margin-top:.32em}
 .mini svg{height:1.05em;width:1.05em;color:#8df9ff}
 .modes,.examples,#tabs{display:flex;gap:10px;justify-content:center}
-#remix,#tune{background:linear-gradient(#237881,#12476c);border-color:#72f5e3}
+#remix,#tune,#create,#runMechanic{background:linear-gradient(#237881,#12476c);border-color:#72f5e3}
 #remix svg,#tune svg{color:#bcfff4}
 #mixHud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(max(env(safe-area-inset-top),var(--edge)) + var(--button) + 12px) 6px max(1.5vh, env(safe-area-inset-bottom))}
 #rulesNow{font-size:clamp(14px,1.92vmin,20px);text-align:center;line-height:1.4;border-radius:16px;background:#0d1344b8;padding:6px 15px;text-shadow:0 1px 4px #16154f}
@@ -54,6 +54,18 @@ h1 img{display:block;width:100%}
 #lab .muted{color:#d0ddff;font-size:14px;line-height:1.45}
 #lab .primary{margin:20px auto 16px;font-size:clamp(23px,3.4vmin,30px)}
 #lab .primary:disabled{opacity:.6}
+#create,#runMechanic{margin:0 auto;padding:.65em 1.3em}
+#create svg{color:#bcfff4}
+#lab .divider{display:flex;align-items:center;gap:12px;color:#90f5ea;font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+#lab .divider:before,#lab .divider:after{content:'';height:1px;flex:1;background:#8999dc66}
+#sourceView{margin:10px 0;border-top:1px solid #8999dc66;padding-top:10px}
+#sourceView summary{cursor:pointer;color:#a8fbff;font-size:15px}
+#lab #mechanic{margin-top:8px;resize:vertical;font:14px/1.45 Consolas,monospace;color:#96ffe3;white-space:pre}
+#lab #idea{display:block;resize:vertical}
+#lab #coding{width:100%}
+#ruleList{max-width:min(78vw,440px);overflow-wrap:anywhere}
+#ruleList.custom{color:#ffe768}
+#lab #undo{color:#ffe768}
 #lab .link{display:block;margin:0 auto;font-size:16px}
 #labStatus{color:#ffe386;font-size:16px}
 #lab progress{width:88%;accent-color:#57e2cb}

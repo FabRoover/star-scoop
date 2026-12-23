@@ -190,17 +190,20 @@ class Scoop extends Phaser.Scene {
     this.fx('pickup')
   }
   hud(){
-    const {stars,lives}=this.f!
-    title('count',String(stars))
+    const {stars,lives,mission,goal}=this.f!
+    title('count',String(mission?.progress??stars))
+    title('target','/ '+(mission?.target??goal))
+    byId('stats').querySelector('img')!.hidden=!!mission
     byId('lives').setAttribute('aria-label',lives+' lives')
     Array.from(byId('lives').children).forEach((el,i)=>el.classList.toggle('empty',i>=lives))
   }
   pauseRound(){
     if(this.room){this.home();return}
     this.state('paused')
-    this.dialog('Paused',this.f!.stars+' of '+this.f!.goal+' stars collected','Resume',()=>this.resumeRound())
+    this.dialog('Paused',this.f!.summary,'Resume',()=>this.resumeRound())
   }
   resumeRound(){
+    this.hud()
     this.state('playing')
     show('shade',false)
     byId('tools').inert=false
@@ -210,13 +213,13 @@ class Scoop extends Phaser.Scene {
     const f=this.f!
     const patch=this.mix.patch
     if(patch)this.mix.finish()
-    const won=race?.won??(f.stars===f.goal)
+    const won=race?.won??f.won
     this.fx(won?'win':'loss')
     const newBest=!patch&&f.stars===GOAL&&(!this.best||f.time<this.best)
     if(newBest){this.best=f.time;set('time',String(f.time))}
     if(!patch&&f.stars>this.high){this.high=f.stars;set('stars',String(f.stars))}
     let heading=won?'Star scooper!':'Game over'
-    let detail=f.stars+' of '+f.goal+' stars in '+seconds(f.time)
+    let detail=f.summary+' in '+seconds(f.time)
     if(race){
       heading=won?'You won!':'Rival wins!'
       detail=race.reason==='disconnect'?'The other pilot left.':race.reason==='lives'
@@ -229,7 +232,7 @@ class Scoop extends Phaser.Scene {
       heading=diff<0?'You won!':diff===0?'Dead heat!':'Rival wins!'
       detail='You  '+seconds(f.time)+'   •   Rival  '+seconds(this.challenge.times[9])
     }else if(newBest)detail+='\nNew personal best!'
-    if(patch&&won)heading='Remix complete!'
+    if(patch&&won)heading=f.mission?'Mission complete!':'Remix complete!'
     this.dialog(heading,detail,race?'Race again':'Play again',()=>race?void this.join():this.startRound(this.challenge?.seed,patch))
     if(!patch&&f.stars===GOAL){
       show('share',true)
@@ -306,6 +309,15 @@ class Scoop extends Phaser.Scene {
     }
     const f=this.f
     if(this.mode==='playing'&&f){
+      if(this.mix.patch){
+        const lives=f.lives,score=f.mission?.progress??f.stars,mission=f.mission
+        this.mix.tick()
+        const change=(f.mission?.progress??f.stars)-score
+        if(lives!==f.lives||mission!==f.mission||change)this.hud()
+        if(f.won||f.lives<=0){this.end();return}
+        if(lives>f.lives)this.fx('hit')
+        else if(lives<f.lives||(mission===f.mission&&change>0))this.fx('pickup')
+      }
       this.acc+=dt
       while(this.acc>=STEP){
         this.acc-=STEP
@@ -323,14 +335,13 @@ class Scoop extends Phaser.Scene {
           this.sky.burst(rock,true)
           if(!this.muted&&this.cache.audio.exists('hit'))this.sound.play('hit',{volume:.23,rate:1.6})
         })
-        if(f.stars>=f.goal||f.lives<=0){
+        if(f.won||f.lives<=0){
           if(this.room)this.state('finishing')
           else this.end()
           break
         }
       }
       title('clock',f.time.toFixed(1)+'s')
-      if(f.program&&this.mode==='playing')this.mix.tick()
       if(this.challenge)title('rival','Rival  '+this.challenge.times.filter(t=>t<=f.time).length+' / 10')
     }
     this.sky.draw(f,this.mode==='paused'||this.mode==='editing'?0:dt)

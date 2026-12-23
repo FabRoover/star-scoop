@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
+  worker: { format: 'es' },
   optimizeDeps: { include: ['@wllama/wllama','quickjs-emscripten-core','@jitl/quickjs-singlefile-browser-release-sync'] },
   build: {
     target: 'es2022',

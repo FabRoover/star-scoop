@@ -47,7 +47,7 @@ export function plan(stats:Stats,prior:Stats,previous:Patch|undefined,request:st
   }
   const effects=(Object.keys(wants) as Effect[]).filter(e=>wants[e].test(text))
   if(request&&!effects.length&&!easier&&!harder&&!/\b(surprise|random|remix)\b/.test(text)){
-    throw new RequestError('I don’t recognise that request. Your rules haven’t changed. Try “send rockets” or “make it harder”.')
+    throw new RequestError('Your rules haven’t changed. Select Invent to try this idea with the coding model.')
   }
   if(effects.length>2)throw new RequestError('Choose up to two effects at a time. Your rules haven’t changed.')
   const last=previous?.program.lines[0].effect

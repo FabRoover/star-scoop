@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { Flight, clamp, type Drop } from './physics'
 import { Models, type Sprite } from './models'
+import { paint } from './paint'
 
 const smallMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 const field=document.getElementById('field')!
@@ -161,6 +162,17 @@ export class Sky {
       })
       field.dataset.objects=JSON.stringify(drops)
     }
+    const playing=document.body.dataset.state==='playing'
+    if(f?.art.length){
+      const unit=Math.min(this.width(),h)/10
+      const art=f.art.slice(0,64).map(a=>{
+        const mark={...a,x:this.screen(a.x),y:a.y*h/10,r:Math.max(3,a.r*unit)}
+        paint(g,mark)
+        return mark
+      })
+      if(playing)field.dataset.art=JSON.stringify(art)
+    }
+    if((!f?.art.length||!playing) && field.dataset.art)delete field.dataset.art
     const shots=f?.program && f.rockets.map(r=>{
       const x=this.screen(r.x),y=r.y*h/10,size=clamp(this.width()*.036,29,52)
       // Project heading through the same aspect ratio as the playfield.
@@ -169,7 +181,7 @@ export class Sky {
       this.rocket(x,y,heading,size,t)
       return {x,y}
     })
-    if(shots && document.body.dataset.state==='playing')field.dataset.rockets=JSON.stringify(shots)
+    if(shots && playing)field.dataset.rockets=JSON.stringify(shots)
     else if(field.dataset.rockets)delete field.dataset.rockets
     for(let i=lights;i<this.lamps.length;i++)this.lamps[i].setVisible(false)
     for(const b of this.bits){

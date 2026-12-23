@@ -1,8 +1,10 @@
 import R from '@dimforge/rapier2d-compat'
 import type { Effect, EventName, Program } from './rules'
+import type { Frame } from './game-api'
 
 export type Kind = 'star' | 'rock'
 export interface Drop { kind: Kind; body: R.RigidBody; collider: R.Collider; id: number }
+export type Mark={shape:string,x:number,y:number,r:number,color:string,angle:number}
 interface Rocket { x:number; y:number; angle:number; target?:number; expires:number }
 export const STEP = 1 / 60
 export const GOAL = 10
@@ -27,6 +29,13 @@ export class Flight {
   id = 0
   private seed: number
   readonly goal: number
+  art:Mark[]=[]
+  mission?:{text:string,target:number,progress:number}
+  get won(){return this.mission?this.mission.progress>=this.mission.target:this.stars>=this.goal}
+  get summary(){
+    const m=this.mission
+    return m?m.text+' · '+m.progress+' / '+m.target:this.stars+' of '+this.goal+' stars'
+  }
   program?: Program
   private until: Partial<Record<Effect,number>> = {}
   private rate = 1
@@ -38,7 +47,9 @@ export class Flight {
     this.world.timestep = STEP
   }
 
-  install(program: Program, motion: readonly number[] = []){
+  install(program?: Program, motion: readonly number[] = []){
+    this.art=[]
+    this.mission=undefined
     this.program=program
     this.motion=motion.map(v=>Number.isFinite(v) ? clamp(v,-2,2) : 0)
     this.until={}
@@ -46,6 +57,29 @@ export class Flight {
     this.nextShot=this.time
     this.fire('start')
     this.applyMotion()
+  }
+
+  applyFrame({art,edits,task,points,life,births}:Frame){
+    this.art=art
+    if(task&&!this.mission)this.mission={...task,progress:0}
+    if(this.mission)this.mission.progress=Math.min(this.mission.target,this.mission.progress+points)
+    else this.stars=Math.min(this.goal,this.stars+points)
+    if(life<0&&this.invincible<=0){this.lives--;this.invincible=1.35}
+    if(life>0)this.lives=Math.min(3,this.lives+1)
+    for(const b of births??[])if(this.drops.length<24)this.spawn(b.kind,b.x,b.vy,b.y,b.vx)
+    for(const edit of edits){
+      const index=this.drops.findIndex(d=>d.id===edit.id)
+      if(index<0)continue
+      const body=this.drops[index].body
+      if(edit.remove){
+        this.world.removeRigidBody(body)
+        this.drops.splice(index,1)
+      }else{
+        const p=body.translation(),v=body.linvel()
+        if(edit.x!==undefined||edit.y!==undefined)body.setTranslation({x:edit.x??p.x,y:edit.y??p.y},true)
+        if(edit.vx!==undefined||edit.vy!==undefined)body.setLinvel({x:edit.vx??v.x,y:edit.vy??v.y},true)
+      }
+    }
   }
 
   remaining(effect: Effect){
@@ -122,9 +156,10 @@ export class Flight {
     return this.seed / 4294967296
   }
 
-  private spawn(kind: Kind, x: number, speed: number){
-    const body = this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,-0.42)
-      .setLinvel(0,speed*this.rate).setGravityScale(this.rate))
+  private spawn(kind: Kind, x: number, speed: number,y=-.42,vx=0){
+    if(this.drops.length>=32)return
+    const body = this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,y)
+      .setLinvel(vx,speed*this.rate).setGravityScale(this.rate))
     const collider = this.world.createCollider(R.ColliderDesc.ball(kind === 'star' ? .32 : .18).setSensor(true),body)
     this.drops.push({kind,body,collider,id:this.id++})
   }
@@ -164,10 +199,11 @@ export class Flight {
     for(let i=this.drops.length-1;i>=0;i--){
       const drop = this.drops[i]
       const overlap=this.world.intersectionPair(this.hull,drop.collider)
-      if(!overlap && drop.body.translation().y<11)continue
+      const pos=drop.body.translation()
+      if(!overlap && pos.y<11 && pos.y>-2 && pos.x>-1 && pos.x<11)continue
       const caught = overlap && (drop.kind==='star' || (this.invincible<=0 && !this.active('shield')))
       if(drop.kind==='star'){
-        if(caught){this.stars++; this.fire('catch')}
+        if(caught){this.stars=Math.min(this.goal,this.stars+1); this.fire('catch')}
         else {this.misses++; this.fire('miss')}
       }else if(caught){
         this.lives--
@@ -177,7 +213,7 @@ export class Flight {
       contact(drop,caught)
       this.world.removeRigidBody(drop.body)
       this.drops.splice(i,1)
-      if(this.stars===this.goal || !this.lives)break
+      if(this.won || !this.lives)break
     }
   }
 

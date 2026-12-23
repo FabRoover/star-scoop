@@ -15,7 +15,12 @@ Meteor impact and game over: https://elevenlabs.io/sound-effects/8bit
 Saucer model built in Blender. Skies created with ChatGPT Image Generation.
 Title lettering derived from Luckiest Guy. Buttons and text use Lilita One and Nunito.
 
-Optional AI Remix model
+Optional Invent coding model
+Qwen2.5-Coder-1.5B-Instruct, Q4_0 GGUF by Qwen, Apache License 2.0
+https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF
+https://www.apache.org/licenses/LICENSE-2.0
+
+Optional AI Remix quick mix model
 SmolLM2-135M-Instruct by Hugging Face, Apache License 2.0
 https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
 GGUF Q4_0 quantization by bartowski, loaded on demand from Hugging Face
