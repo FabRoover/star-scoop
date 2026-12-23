@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="ice" x2=".2" y2="1">
+    <stop stop-color="#65fff2"/><stop offset=".4" stop-color="#47dfff"/><stop offset=".78" stop-color="#6463fa"/><stop offset="1" stop-color="#874ee9"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".15" y2="1">
+    <stop stop-color="#ffffb9"/><stop offset=".5" stop-color="#ffdf34"/><stop offset="1" stop-color="#ff8513"/>
+  </linearGradient>
+  <linearGradient id="ring">
+    <stop stop-color="#a667ff"/><stop offset=".4" stop-color="#ff9eed"/><stop offset="1" stop-color="#aca1ff"/>
+  </linearGradient>
+  <path id="spark" d="M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12Z"/>
+</defs>
+<g fill="none" stroke-width="4">
+  <path fill="#4b38bd" fill-opacity=".32" stroke="#897aff" d="M8 77 C-4 55 79 4 93 25 C107 47 19 98 8 77Z"/>
+  <path stroke="#d8d2ff" stroke-width="1.7" d="M7 67 C12 46 68 13 89 22"/>
+</g>
+<g stroke="#231454" stroke-width="3.7">
+  <path fill="url(#ice)" d="M54 93 Q49 93 52 88 C69 68 63 47 41 40 Q36 38 41 35 C86 20 109 83 54 93Z"/>
+  <path fill="url(#gold)" d="M46 7 Q51 7 48 12 C31 32 37 53 59 60 Q64 62 59 65 C14 80 -9 17 46 7Z"/>
+</g>
+<path fill="#fff9c9" d="M19 24 C12 39 19 63 46 65 C16 67 7 41 19 24"/>
+<path fill="#fff6ad" d="M37 25 Q29 55 58 62 Q31 57 33 42 Q31 33 37 25"/>
+<path fill="none" stroke="#fff" stroke-width="4" d="M21 30 Q24 21 34 17 M71 74 Q79 65 75 55"/>
+<circle cx="22" cy="41" r="3" fill="#ffbf00"/>
+<circle cx="28" cy="48" r="2" fill="#ffbe16"/>
+<circle cx="70" cy="49" r="3" fill="#568af9"/>
+<path fill="none" stroke="#25154c" stroke-width="9" d="M8 77 C19 98 107 47 93 25"/>
+<path fill="none" stroke="url(#ring)" stroke-width="5.4" d="M8 77 C19 98 107 47 93 25"/>
+<path fill="none" stroke="#fff9fc" stroke-width="2" d="M14 80 Q32 85 66 61"/>
+<use href="#spark" transform="translate(55 24) scale(1.25)" fill="#ffed63"/>
+<use href="#spark" transform="translate(55 24) scale(.6)" fill="#fff"/>
+<use href="#spark" transform="translate(20 76) scale(.91)" fill="#79ffec"/>
+<use href="#spark" transform="translate(79 14) scale(.48)" fill="#fff"/>
+<use href="#spark" transform="translate(39 89) scale(.52)" fill="#fff"/>
+</svg>
