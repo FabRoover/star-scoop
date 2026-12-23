@@ -1,0 +1,17 @@
+Star Scoop asset credits
+
+Meteor
+Adapted from Scenario 3D Collection, by Scenario. Generated with Meshy 7.1 (model_meshy-7-1-txt23d), asset C5PMkQ13mwg9UrEkfCRp6jCP.
+Source: https://huggingface.co/datasets/scenario-labs/3d-collection/blob/main/assets/scenario_asset_C5PMkQ13mwg9UrEkfCRp6jCP/output.glb
+Collection: https://huggingface.co/datasets/scenario-labs/3d-collection
+License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Changes: the faceted mountain was stripped of its base and textures, mirrored and reshaped as an asteroid with a fractured red shell and luminous core.
+
+Sound effects by ElevenLabs (elevenlabs.io)
+Royalty-free library sounds, trimmed and volume-adjusted for this free noncommercial game.
+Pickup and victory: https://elevenlabs.io/sound-effects/chiptune
+Meteor impact and game over: https://elevenlabs.io/sound-effects/8bit
+
+Saucer model built in Blender. Skies created with ChatGPT Image Generation.
+Title lettering derived from Luckiest Guy. Buttons and text use Lilita One and Nunito.
+See notices.txt for the font and software licences.
