@@ -7,11 +7,11 @@
 <meta name="description" content="Pilot a tiny saucer. Scoop up ten stars, dodge meteors and challenge a friend to beat your time.">
 <title>Star Scoop</title>
 <link rel="icon" href="./star.svg">
-  <script type="module" crossorigin src="./assets/index-CBWTMqFc.js"></script>
+  <script type="module" crossorigin src="./assets/index-DCulFNC7.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/phaser-8zky2kHI.js">
   <link rel="modulepreload" crossorigin href="./assets/rapier-DGvGbVQX.js">
   <link rel="modulepreload" crossorigin href="./assets/three-R_L2Chz3.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-D7LkPNGe.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-B4TAI2qf.css">
 </head>
 <body data-state="menu">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -85,18 +85,38 @@
 <dialog id="lab" aria-labelledby="labTitle">
   <h2 id="labTitle"><svg><use href="#magic"/></svg>AI Remix</h2>
   <div id="brief">
-    <p>Collect <strong>30 stars</strong>. The AI watches your score and changes the rules every 10 seconds.</p>
-    <p>Tap <strong>Remix</strong> during play to ask for a change or edit the code yourself.</p>
-    <p class="muted">SmolLM2 runs on your device. The first download is about 102 MB, including the model from Hugging Face.</p>
+    <button id="create" class="mini"><svg><use href="#magic"/></svg>Invent a mechanic</button>
+    <p>Describe a new enemy, a force or a mission. AI writes code for your round.</p>
+    <div class="divider">or play a quick mix</div>
+    <p>Collect <strong>30 stars</strong> as the rules change every 10 seconds. Tap <strong>Remix</strong> to take over.</p>
+    <p class="muted">Start AI loads SmolLM2 on your device. About 102 MB on first use, including the model from Hugging Face.</p>
     <progress id="loaded" max="100" hidden></progress>
   </div>
   <div id="studio" hidden>
-    <div id="tabs"><button id="ask">Ask AI</button><button id="code">Live code</button></div>
+    <div id="tabs"><button id="invent">Invent</button><button id="ask">Quick mix</button><button id="code">Live code</button></div>
+    <div id="inventPanel" hidden>
+      <label for="idea">What should happen?</label>
+      <textarea rows="3" maxlength="320" id="idea" placeholder="A pair of icy moons orbit my saucer and destroy meteors on contact."></textarea>
+      <div class="examples" id="ideas">
+        <button data-idea="A purple boss with a cyan eye moves left and right and fires red spikes at my ship.">Boss</button>
+        <button data-idea="Collect 5 falling violet diamonds to win.">Mission</button>
+        <button data-idea="A giant orange ring at the center attracts falling stars.">Gravity</button>
+      </div>
+      <p id="modelNote" class="muted">Invent loads Qwen2.5-Coder from Hugging Face (about 1.1 GB on first use). It runs on this device. A recent desktop browser works best.</p>
+      <p class="muted" id="hintInvent">Try one idea at a time. The result replaces the current rules until you undo it. Generated code can make mistakes.</p>
+      <details id="sourceView">
+        <summary>View or edit JavaScript</summary>
+        <textarea aria-label="Mechanic JavaScript" id="mechanic" rows="7" spellcheck="false" autocapitalize="off" maxlength="6000"></textarea>
+        <p class="muted">Runs each frame on a 10 × 10 field. Use t, dt, persistent state s, player, stars and rocks. <a href="./invent.txt" target="_blank" rel="noopener">Game API</a></p>
+        <button class="mini" id="runMechanic">Run my code</button>
+      </details>
+      <progress id="coding" max="100" hidden></progress>
+    </div>
     <div id="askPanel">
       <label for="request">What should change?</label>
       <input id="request" type="text" maxlength="112" placeholder="Give me a shield every 2 stars" autocomplete="off">
       <div class="examples"><button>Send rockets</button><button>More stars</button><button>Harder</button></div>
-      <p class="muted">Rockets destroy incoming meteors. You can also ask for shields, magnets, twin stars, drifting meteors or a change of speed. Leave blank for a surprise.</p>
+      <p class="muted">Try rockets, shields, magnets, twin stars, drifting meteors or a change of speed. For new mechanics, select Invent.</p>
     </div>
     <div id="codePanel" hidden>
       <label for="script">Event rules</label>
@@ -109,6 +129,8 @@
   </div>
   <p id="labStatus" role="status" hidden></p>
   <button class="primary" id="apply">Start AI</button>
+  <button class="link" id="fly" hidden>Play while it writes</button>
+  <button class="link" id="undo" hidden>Undo invention</button>
   <button class="link" id="manual" hidden>Play with the code editor only</button>
   <button class="link" id="backLab">Back</button>
 </dialog>
