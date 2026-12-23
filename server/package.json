@@ -1,0 +1,23 @@
+{
+  "name": "star-scoop-race",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "test": "npm run build && node --test test.mjs"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/ws-transport": "0.18.5",
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "0.18.10",
+    "@electric-sql/pglite": "0.6.4",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  },
+  "private": true
+}

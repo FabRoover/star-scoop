@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.wrangler/
+*.log
+*.blend1
+.playwright-cli/
+output/
+*.tsbuildinfo
+.DS_Store
