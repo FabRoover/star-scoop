@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { AstraError, generate } from './dist/astra.js'
+import { AstraError, generate, sandboxReady } from './dist/astra.js'
 
 const script = 's.y ??= 8; s.y -= dt * 5; draw("triangle","cyan",player.x,s.y,.3)'
 const usage = { input_tokens: 700, output_tokens: 1200, output_tokens_details: { reasoning_tokens: 900 } }
@@ -20,6 +20,10 @@ function provider(...replies) {
   }
   return { calls, run: (idea = 'send rockets') => generate(idea, 'test-key', request) }
 }
+
+test('cold worker runs a complete rehearsal without an API key', async () => {
+  assert.equal(await sandboxReady(), true)
+})
 
 test('a working Astra mechanic uses just one medium call and accounts for all output tokens', async () => {
   const {run, calls} = provider(message('```js\n' + script + '\n```'))

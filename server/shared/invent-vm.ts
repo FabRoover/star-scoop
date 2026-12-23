@@ -19,12 +19,14 @@ const bridge = `(() => {
   }
 })()`
 
-export async function startVM(bootstrap: string, code: string) {
+// The browser uses elapsed time. A server worker may supply its own CPU clock
+// so time waiting for a scheduling slice does not count as guest execution.
+export async function startVM(bootstrap: string, code: string, now = () => performance.now()) {
   if (!bounded(bootstrap, 32_768) || !bounded(code, 32_768)) throw new Error('Invalid or oversized game script.')
   const engine = await newQuickJSWASMModuleFromVariant(variant)
   const vm = engine.newContext()
-  let deadline = performance.now() + 70
-  const expired = () => performance.now() >= deadline
+  let deadline = now() + 70
+  const expired = () => now() >= deadline
   vm.runtime.setMemoryLimit(4 * 1024 * 1024)
   vm.runtime.setMaxStackSize(128 * 1024)
   vm.runtime.setInterruptHandler(expired)
@@ -57,7 +59,7 @@ export async function startVM(bootstrap: string, code: string) {
 
   function step(json: string): string {
     if (!vm.alive) throw new Error('Game script is closed.')
-    deadline = performance.now() + 15
+    deadline = now() + 15
     try {
       if (!bounded(json, JSON_LIMIT)) throw new Error()
       return Scope.withScope(scope => {

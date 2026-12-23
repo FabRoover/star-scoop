@@ -38,19 +38,24 @@ function charge(usage: ApiResponse['usage']) {
   return Math.min(reserve, usage.input_tokens * 10 + usage.output_tokens * 40)
 }
 
-function validate(code: string): Promise<string | null> {
+function validate(code: string, effort: string): Promise<string | null> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./validate-worker.js', import.meta.url), {
       workerData: code, env: {}, execArgv: [],
       resourceLimits: {maxOldGenerationSizeMb: 48, maxYoungGenerationSizeMb: 8}
     })
     const timer = setTimeout(() => {
+      if (process.env.RENDER) console.warn('Astra validation watchdog ' + effort)
       resolve('Simulation timeout. Simplify and bound all loops.')
       void worker.terminate()
-    }, 4_000)
+    }, 10_000)
     worker.once('message', result => {
       clearTimeout(timer)
-      resolve(result)
+      // Only numeric timings and host-defined messages. No prompts, secrets or source.
+      const {failure, frames, cpuClock, maxWall, maxCPU} = result
+      if (process.env.RENDER) console.log(
+        `Astra check ${effort} chars=${code.length} frames=${frames} cpuClock=${cpuClock} maxWallMs=${maxWall} maxCpuMs=${maxCPU} result=${failure ?? 'ok'}`)
+      resolve(failure)
       void worker.terminate()
     })
     worker.once('error', reject)
@@ -59,6 +64,20 @@ function validate(code: string): Promise<string | null> {
       reject(new Error('Worker stopped.'))
     })
   })
+}
+
+// Verify the same worker path as generated rules before allowing a paid request.
+export async function sandboxReady() {
+  try {
+    const reason = await validate(`
+      s.a ??= 0
+      s.a += dt
+      for (const b of rocks) b.remove = true
+      for (let i = 0; i < 18; i++)
+        draw("star", "gold", 5+Math.cos(s.a+i)*3, 5+Math.sin(s.a+i)*3, .3, t)
+    `, 'startup')
+    return reason === null
+  } catch { return false }
 }
 
 export async function generate(prompt: string, key: string, fetchImpl = globalThis.fetch) {
@@ -94,7 +113,7 @@ export async function generate(prompt: string, key: string, fetchImpl = globalTh
       } else if (result.status === 'completed') {
         const text = parts.filter(part => part.type === 'output_text').map(part => part.text).join('').trim()
         const code = (text.match(/^```(?:javascript|js)?\s*\n([\s\S]*?)\n```$/i)?.[1] ?? text).trim()
-        feedback = await validate(code)
+        feedback = await validate(code, effort)
         if (!feedback) return {code, effort, costMicros}
       } else {
         throw new AstraError('unavailable', costMicros)

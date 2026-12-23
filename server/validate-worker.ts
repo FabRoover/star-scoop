@@ -4,15 +4,33 @@ import { startVM } from './shared/invent-vm.js'
 
 // Worker input is just the candidate. Guest code executes only inside QuickJS.
 // Never pass guest text (including exceptions) back into a model instruction.
+// Free hosts can deschedule the worker for longer than a whole frame.
+const cpuClock = process.platform === 'linux' && typeof process.threadCpuUsage === 'function'
+function now() {
+  if (!cpuClock) return performance.now()
+  const {user, system} = process.threadCpuUsage()
+  return (user + system) / 1000
+}
+let frames = 0, maxWall = 0, maxCPU = 0
 async function validate(code: string) {
   let vm
   try {
-    vm = await startVM(bootstrap, snippet(code))
+    vm = await startVM(bootstrap, snippet(code), now)
   } catch {
     return 'Invalid or oversized function body. Check syntax and keep it short.'
   }
   try {
-    await rehearse(json => readFrame(vm.step(json)))
+    await rehearse(json => {
+      const start = performance.now(), cpu = now()
+      try {
+        const output = vm.step(json)
+        frames++
+        return readFrame(output)
+      } finally {
+        maxWall = Math.max(maxWall, performance.now() - start)
+        maxCPU = Math.max(maxCPU, now() - cpu)
+      }
+    })
     return null
   } catch (err) {
     if (err instanceof Error && err.message.startsWith('No visible change')) {
@@ -24,4 +42,5 @@ async function validate(code: string) {
   }
 }
 
-parentPort!.postMessage(await validate(workerData))
+const failure = await validate(workerData)
+parentPort!.postMessage({failure, frames, cpuClock, maxWall:Math.round(maxWall), maxCPU:Math.round(maxCPU)})
