@@ -1,7 +1,7 @@
 STAR SCOOP  /  INVENT
 
 Write the body of a JavaScript function called once per simulation update.
-Paste it into Invent > View or edit JavaScript > Run my code.
+Pause a solo flight. Choose View or edit the flight code, then Run code.
 The game supplies the loop and the parameters. No imports or browser APIs.
 
 WORLD
@@ -45,6 +45,6 @@ Use t and dt. No asynchronous code. Store persistent state only in s.
 Keep a snippet under 6,000 characters. Maximum 64 marks per frame, radii
 0.04 to 2.5, velocity components ±9, 6 births per frame with space for up to
 24 bodies before reserved capacity, 5 points per frame, and 3 lives.
-A stopped script restores the previous remix rules. Undo removes the invention
+A stopped script returns to ordinary star catching. Clear removes the rule
 and custom objective. It does not rewind the round or the remaining lives.
 No script, personal best or custom objective is saved or shared.

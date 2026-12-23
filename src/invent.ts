@@ -1,4 +1,4 @@
-import { bootstrap, snippet, readFrame, type Frame } from './game-api'
+import { bootstrap, snippet, readFrame, rehearse, type Frame } from './game-api'
 import type { Flight } from './physics'
 
 // Exactly one frame may be in flight. A slow or stuck worker never blocks Phaser.
@@ -35,15 +35,7 @@ export class Invention {
   // Exercise the actual code with sample objects before disturbing the current round.
   async check(){
     await this.send({type:'init',bootstrap,code:snippet(this.code)},12000)
-    let changed=false
-    for(let i=0;i<=60;i++){
-      const input={t:i*.05,dt:.05,reset:i===0,player:{x:2+i*.1,y:8.4,lives:3,score:0},
-        stars:[{x:4,y:i*.15,id:1,kind:'star',vx:0,vy:2.5}],rocks:[{x:6,y:i*.15,id:2,kind:'rock',vx:0,vy:3}]}
-      const frame=await this.send({type:'step',json:JSON.stringify(input)})
-      if(!frame)throw Error('Missing test frame.')
-      if(frame.art.some(a=>a.x>=0&&a.x<=10&&a.y>=0&&a.y<=10)||frame.edits.length||frame.life||frame.points||frame.births?.length)changed=true
-    }
-    if(!changed)throw Error('No visible change in the first three seconds. Try a more specific idea.')
+    await rehearse(json=>this.send({type:'step',json}))
   }
 
   reset(f:Flight){

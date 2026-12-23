@@ -5,6 +5,14 @@ type Database = {
     Tables: {};
     Views: {};
     Functions: {
+      star_scoop_reserve: {
+        Args: { request_id: string; daily_limit: number; write_token: string };
+        Returns: boolean;
+      };
+      star_scoop_settle: {
+        Args: { request_id: string; cost_micros: number; write_token: string };
+        Returns: boolean;
+      };
       star_scoop_best: {
         Args: { candidate_ms: number | null; write_token: string };
         Returns: number | null;
@@ -24,6 +32,25 @@ export class RecordBook {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       });
     }
+  }
+
+  get configured() { return !!this.db && /^[a-f0-9]{64}$/.test(this.token); }
+
+  async reserve(request_id: string, daily_limit: number) {
+    if (!this.configured) throw Error('Missing ledger');
+    const { data, error } = await this.db!.rpc('star_scoop_reserve', {
+      write_token: this.token, request_id, daily_limit,
+    }).abortSignal(AbortSignal.timeout(5000));
+    if (error || typeof data !== 'boolean') throw Error('Ledger unavailable');
+    return data;
+  }
+
+  async settle(request_id: string, cost_micros: number) {
+    const { data, error } = await this.db!.rpc('star_scoop_settle', {
+      write_token: this.token, request_id, cost_micros,
+    }).abortSignal(AbortSignal.timeout(5000));
+    // Leaving the full reservation in place is safe if the update failed.
+    if (error || data !== true) console.warn('Retained full Astra reservation.');
   }
 
   async sync(candidate: number | null = null) {

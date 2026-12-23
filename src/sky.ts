@@ -113,13 +113,15 @@ export class Sky {
     }
     if(!f){
       const wide=w>=h*5/6
-      const d=Math.min(w*.46,h*.272)
-      const cy=h*(wide?.505:.48)+Math.sin(t*2.25)*d*.028
-      const sep=Math.min(w*.37,h*.308)
-      object({kind:'ship',x:w/2,y:cy,size:d,spin:.078*Math.sin(t*1.45)+.044,turn:Math.sin(t*1.1)*.15})
-      object({kind:'star',x:w/2-sep*.84,y:cy+d*.037+Math.sin(t*2.4)*5,size:d*.34,spin:.32,turn:Math.cos(t)*.37})
-      object({kind:'star',x:w/2+sep*.83,y:cy-d*.135+Math.cos(t*2)*6,size:d*.245,spin:-.26,turn:Math.sin(t)*.4})
-      if(wide){
+      const landscape=wide&&w>h&&h<=550
+      const d=Math.min(w*.44,h*(landscape?.31:.221))
+      const cx=w*(landscape?.23:.5)
+      const cy=h*(landscape?.695:wide?.422:.413)+Math.sin(t*2.25)*d*.028
+      const sep=Math.min(w*(landscape?.192:.37),h*(landscape?.345:.275))
+      object({kind:'ship',x:cx,y:cy,size:d,spin:.078*Math.sin(t*1.45)+.044,turn:Math.sin(t*1.1)*.15})
+      object({kind:'star',x:cx-sep*.84,y:cy+d*.037+Math.sin(t*2.4)*5,size:d*.34,spin:.32,turn:Math.cos(t)*.37})
+      object({kind:'star',x:cx+sep*.83,y:cy-d*.135+Math.cos(t*2)*6,size:d*.245,spin:-.26,turn:Math.sin(t)*.4})
+      if(wide&&!landscape){
         object({kind:'rock',x:w/2+Math.min(w*.39,h*.534),y:h*.37+Math.sin(t)*7,size:d*.36,spin:-t*.33,turn:t*.4})
         object({kind:'rock',x:w/2-Math.min(w*.36,h*.56),y:h*.664+Math.cos(t*1.4)*8,size:d*.234,spin:t*.36,turn:t*.7})
       }

@@ -1,3 +1,4 @@
+import { Studio } from './studio.js';
 import { randomInt } from 'node:crypto';
 import { type Client, Room, createEndpoint, createRouter, defineRoom, defineServer } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
@@ -67,12 +68,15 @@ abstract class Race extends Room {
   }
 }
 
-export function raceServer(records: RecordBook) {
+export function raceServer(records: RecordBook, studio = new Studio(records)) {
   return defineServer({
     greet: false,
     transport: new WebSocketTransport({ maxPayload: 4096 }),
     rooms: { race: defineRoom(class extends Race { protected records = records; }) },
     routes: createRouter({
+      status: createEndpoint('/api/astra', { method: 'GET' }, async () => studio.status()),
+      invent: createEndpoint('/api/astra', { method: 'POST', requireRequest: true, disableBody: true },
+        async ctx => studio.create(ctx.request)),
       health: createEndpoint('/health', { method: 'GET' }, async () => Response.json({ ok: true })),
     }),
   });

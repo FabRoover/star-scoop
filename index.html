@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d47">
-<meta name="description" content="Pilot a tiny saucer. Scoop up ten stars, dodge meteors and challenge a friend to beat your time.">
+<meta name="description" content="Make up your own rules as you fly. Catch stars, fight a boss, or tell Astra what happens next.">
 <title>Star Scoop</title>
 <link rel="icon" href="./star.svg">
 <link rel="stylesheet" href="./src/style.css">
@@ -39,20 +39,30 @@
     </div>
   </header>
   <div id="rival" hidden></div>
-  <div id="mixHud" hidden>
-    <div id="rulesNow">
-      <div class="tag"><svg><use href="#magic"/></svg><span id="mood"></span> · <span id="nextRule"></span></div>
-      <div id="ruleList" aria-live="polite"></div>
+  <div id="flightDeck" hidden>
+    <div id="transmission" hidden>
+      <span id="ruleList" role="status"></span>
+      <button id="undo" title="Clear the current rule" aria-label="Clear current rule" hidden>×</button>
     </div>
-    <button id="tune" class="mini" title="Remix this round (R)"><svg><use href="#magic"/></svg>Remix</button>
+    <div id="radio"></div>
   </div>
   <section id="menu">
     <h1><img src="./title.svg" alt="Star Scoop"></h1>
     <div id="choices">
       <p id="goal">Catch <strong>10 stars</strong> and dodge the meteors!</p>
-      <button id="go" class="primary" disabled><svg><use href="#triangle"/></svg><span>Loading…</span></button>
+      <div id="preflight">
+        <div id="console">
+          <form id="order" autocomplete="off">
+            <label for="idea"><svg><use href="#magic"/></svg><span>Astra</span></label>
+            <input id="idea" aria-label="Your rule for this flight" placeholder="Invent a rule for this flight…" maxlength="240" enterkeyhint="go">
+            <button type="submit" id="send" hidden aria-label="Apply your rule"><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+          </form>
+          <div id="quick"><span>Instant</span></div>
+          <div id="building" role="status" hidden><svg><use href="#magic"/></svg><span id="progress"></span><button id="fly">Fly now</button></div>
+        </div>
+      </div>
       <div class="modes">
-        <button id="remix" class="mini" hidden><svg><use href="#magic"/></svg>AI Remix</button>
+        <button id="go" class="primary" disabled><svg><use href="#triangle"/></svg><span>Loading…</span></button>
         <button id="race" class="mini" hidden><svg><use href="#flag"/></svg>Live race</button>
       </div>
     </div>
@@ -68,8 +78,16 @@
         <p>Original saucer made in Blender. Skies created with ChatGPT Image Generation.</p>
         <p>Meteor adapted from a Meshy 7.1 model by <a href="https://huggingface.co/datasets/scenario-labs/3d-collection" target="_blank" rel="noopener">Scenario</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
         <p>Sound effects by <a href="https://elevenlabs.io/sound-effects" target="_blank" rel="noopener">elevenlabs.io</a>.</p>
+        <p>Custom ideas go to OpenAI through the game server. Leave out personal information. The three examples run on this device.</p>
         <a href="./credits.txt" target="_blank" rel="noopener">Full credits</a>
       </div>
+      <details id="sourceView" hidden>
+        <summary>View or edit the flight code</summary>
+        <textarea aria-label="Mechanic JavaScript" id="mechanic" rows="6" spellcheck="false" autocapitalize="off" maxlength="6000"></textarea>
+        <div><a href="./invent.txt" target="_blank" rel="noopener">Game API</a><button id="runMechanic" class="mini">Run code</button></div>
+        <span id="codeStatus" role="status"></span>
+      </details>
+      <span id="nextFlight" role="status" hidden></span>
       <button id="again" class="primary"></button>
       <button id="share" class="mini" hidden>Copy challenge link</button>
       <input readonly aria-label="Challenge link" id="url" hidden>
@@ -78,58 +96,6 @@
   </div>
   <div id="message" role="status" hidden></div>
 </main>
-<dialog id="lab" aria-labelledby="labTitle">
-  <h2 id="labTitle"><svg><use href="#magic"/></svg>AI Remix</h2>
-  <div id="brief">
-    <button id="create" class="mini"><svg><use href="#magic"/></svg>Invent a mechanic</button>
-    <p>Describe a new enemy, a force or a mission. AI writes code for your round.</p>
-    <div class="divider">or play a quick mix</div>
-    <p>Collect <strong>30 stars</strong> as the rules change every 10 seconds. Tap <strong>Remix</strong> to take over.</p>
-    <p class="muted">Start AI loads SmolLM2 on your device. About 102 MB on first use, including the model from Hugging Face.</p>
-    <progress id="loaded" max="100" hidden></progress>
-  </div>
-  <div id="studio" hidden>
-    <div id="tabs"><button id="invent">Invent</button><button id="ask">Quick mix</button><button id="code">Live code</button></div>
-    <div id="inventPanel" hidden>
-      <label for="idea">What should happen?</label>
-      <textarea rows="3" maxlength="320" id="idea" placeholder="A pair of icy moons orbit my saucer and destroy meteors on contact."></textarea>
-      <div class="examples" id="ideas">
-        <button data-idea="A purple boss with a cyan eye moves left and right and fires red spikes at my ship.">Boss</button>
-        <button data-idea="Collect 5 falling violet diamonds to win.">Mission</button>
-        <button data-idea="A giant orange ring at the center attracts falling stars.">Gravity</button>
-      </div>
-      <p id="modelNote" class="muted">Invent loads Qwen2.5-Coder from Hugging Face (about 1.1 GB on first use). It runs on this device. A recent desktop browser works best.</p>
-      <p class="muted" id="hintInvent">Try one idea at a time. The result replaces the current rules until you undo it. Generated code can make mistakes.</p>
-      <details id="sourceView">
-        <summary>View or edit JavaScript</summary>
-        <textarea aria-label="Mechanic JavaScript" id="mechanic" rows="7" spellcheck="false" autocapitalize="off" maxlength="6000"></textarea>
-        <p class="muted">Runs each frame on a 10 × 10 field. Use t, dt, persistent state s, player, stars and rocks. <a href="./invent.txt" target="_blank" rel="noopener">Game API</a></p>
-        <button class="mini" id="runMechanic">Run my code</button>
-      </details>
-      <progress id="coding" max="100" hidden></progress>
-    </div>
-    <div id="askPanel">
-      <label for="request">What should change?</label>
-      <input id="request" type="text" maxlength="112" placeholder="Give me a shield every 2 stars" autocomplete="off">
-      <div class="examples"><button>Send rockets</button><button>More stars</button><button>Harder</button></div>
-      <p class="muted">Try rockets, shields, magnets, twin stars, drifting meteors or a change of speed. For new mechanics, select Invent.</p>
-    </div>
-    <div id="codePanel" hidden>
-      <label for="script">Event rules</label>
-      <textarea id="script" rows="3" maxlength="256" spellcheck="false" autocapitalize="off"></textarea>
-      <p class="muted">Try “on start -&gt; rockets 8” to fire right away. Or trigger every 1–5 waves, catches, hits or misses. Use 1–3 rules with rockets, shield, magnet, double, slow, drift or surge for 1–8 seconds.</p>
-      <label for="expression">Star motion · JavaScript</label>
-      <input id="expression" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="96">
-      <p class="muted">Horizontal speed over time <i>t</i>. Try 0 for straight down or Math.sin(t*3) for a gentle weave.</p>
-    </div>
-  </div>
-  <p id="labStatus" role="status" hidden></p>
-  <button class="primary" id="apply">Start AI</button>
-  <button class="link" id="fly" hidden>Play while it writes</button>
-  <button class="link" id="undo" hidden>Undo invention</button>
-  <button class="link" id="manual" hidden>Play with the code editor only</button>
-  <button class="link" id="backLab">Back</button>
-</dialog>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
