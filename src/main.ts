@@ -54,7 +54,8 @@ class Scoop extends Phaser.Scene {
     this.mix=new Remix(
       patch=>this.startRound(undefined,patch),
       ()=>this.state('editing'),
-      ()=>this.resumeRound()
+      ()=>this.resumeRound(),
+      ()=>this.hud()
     )
     this.keys=this.input.keyboard!.addKeys('LEFT,RIGHT,A,D',false) as typeof this.keys
     const point=(p:Phaser.Input.Pointer)=>{

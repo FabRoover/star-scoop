@@ -63,7 +63,17 @@ test('twin sparks move independently, charge a shield, steer stars and repel roc
   assert.deepEqual(tick({reset: true, rocks: []}), first)
 })
 
-test('keeps original object IDs, ignores inserted objects and bounds guest output', async t => {
+test('turns removed bodies into new falling objects using ordinary JS arrays', async t => {
+  const tick = await mechanic(t, `
+    const rock = rocks.shift()
+    stars.push({x:rock.x,y:rock.y,vx:-2}, {x:rock.x,y:rock.y,vx:2})
+  `)
+  const frame = tick()
+  assert.deepEqual(frame.edits, [{id:2,remove:true}])
+  assert.deepEqual(frame.births, [{kind:'star',x:5,y:8,vx:-2,vy:2}, {kind:'star',x:5,y:8,vx:2,vy:2}])
+})
+
+test('keeps original object IDs, ignores forged IDs and bounds guest output', async t => {
   const tick = await mechanic(t, `
     Object.assign(stars[0], {id:999, x:-30, y:80, vx:99, vy:-99, extra:1})
     rocks.push({id:678, remove:true})

@@ -23,10 +23,14 @@ globalThis.__step = frame => {
     if(births.length<6)births.push({kind,x,y,vx,vy})
   }
   globalThis.play(t,dt,state,player,stars,rocks,draw,touch,goal,point,hurt,heal,rocks,spawn)
+  // Accept common array operations as well as explicit spawn and remove calls.
+  for(const [list,kind] of [[stars,"star"],[rocks,"rock"]]){
+    for(const d of list)if(d && d.id===undefined && !items.includes(d))spawn(kind,d.x,d.y,d.vx,d.vy)
+  }
   const edits=[]
   items.forEach((d,i)=>{
     const before=original[i]
-    if(d.remove){edits.push({id:before.id,remove:true});return}
+    if(d.remove||(!stars.includes(d)&&!rocks.includes(d))){edits.push({id:before.id,remove:true});return}
     const edit={id:before.id}
     for(const k of ['x','y','vx','vy'])if(d[k]!==before[k])edit[k]=d[k]
     if(Object.keys(edit).length>1)edits.push(edit)

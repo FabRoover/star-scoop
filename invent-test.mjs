@@ -69,6 +69,7 @@ try{
   await p.click('#tune')
   const boss=await invent('A purple boss with a cyan eye moves left and right and fires red spikes at my ship.',true)
   assert.notEqual(boss.source,mission.source)
+  assert.match(boss.after.target,/30$/,'Mid-flight objective replacement must update the scoreboard')
   assert.ok(boss.after.art.length>=2)
   await p.screenshot({path:'output/playwright/boss.png'})
   await p.click('#tune')

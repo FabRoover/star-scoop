@@ -43,7 +43,8 @@ export class Remix {
   constructor(
     private start:(patch:Patch)=>void,
     private pause:()=>void,
-    private resume:()=>void
+    private resume:()=>void,
+    private refreshScore:()=>void
   ){
     el('remix').onclick=()=>this.open(false)
     el('tune').onclick=()=>this.open(true)
@@ -218,6 +219,7 @@ export class Remix {
     if(this.live!==next)this.live?.close()
     this.live=next
     next.reset(this.flight!)
+    this.refreshScore()
     el('mood').textContent='Invented'
     el('nextRule').textContent='Live'
     el('ruleList').classList.add('custom')
